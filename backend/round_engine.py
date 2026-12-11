@@ -18,6 +18,10 @@ state = {}
 def dispatch(q):
     global state
     op=q['op']
+    if op=='views':
+        requests=q['requests']
+        if not isinstance(requests,list) or len(requests)>12 or any(r.get('op')!='view' for r in requests): raise ValueError('Invalid views')
+        return {'views':[dispatch(r) for r in requests]}
     if op=='start':
         WORDS=load_words()
         ids=q['ids']; assert 3<=len(ids)<=12 and len(set(ids))==len(ids)

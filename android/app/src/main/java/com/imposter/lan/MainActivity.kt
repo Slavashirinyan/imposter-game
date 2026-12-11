@@ -107,6 +107,7 @@ class MainActivity : Activity() {
         } finally { sockets.forEach { it.close() }; executor.shutdownNow() }
     }
     inner class Bridge {
+        @JavascriptInterface fun version(): String = packageManager.getPackageInfo(packageName, 0).versionName ?: "unknown"
         @JavascriptInterface fun round(raw: String): String = synchronized(this@MainActivity) {
             try {
                 if (!com.chaquo.python.Python.isStarted()) com.chaquo.python.Python.start(com.chaquo.python.android.AndroidPlatform(this@MainActivity))

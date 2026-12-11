@@ -99,9 +99,11 @@ html.keyboard-open #chat>div{height:100%;border-radius:0}
 .seg .glass{position:absolute;z-index:0;top:4px;bottom:4px;left:4px;width:calc((100% - 20px)/3);border-radius:16px;background:linear-gradient(155deg,#fff4b9,#ffd45b 45%,#e7a62c);border:1px solid #fff4c9;box-shadow:0 4px 12px #0005,inset 0 2px 4px #fffc,inset 0 -3px 5px #a66b2444;transform:translateX(calc(var(--pos,0) * (100% + 6px))) scale(var(--sx,1),var(--sy,1));transition:transform .55s cubic-bezier(.2,1.45,.4,1);pointer-events:none}
 .seg button{position:relative;z-index:1;cursor:grab;touch-action:pan-y;min-width:0;overflow-wrap:anywhere;transition:color .25s}.seg button.on{background:transparent;color:#342500}.seg.dragging button{cursor:grabbing}.seg.dragging .glass{transition:none}.seg button:active{transform:none}.devContact svg{width:1.2em;height:1.2em;vertical-align:-.22em;margin-right:6px;fill:currentColor}
 @media(prefers-reduced-motion:reduce){.seg .glass{transition:none}}
+#buildVersion{position:fixed;left:8px;bottom:5px;font-size:11px;opacity:.65;z-index:2147483647;pointer-events:none;color:var(--text,inherit)}
 </style>
 </head>
 <body>
+<div id="buildVersion" aria-label="Версия приложения"></div>
 <main id="app"></main>
 <button id="settingsBtn" onclick="openSettings()" aria-label="Настройки">⚙ Настройки</button>
 <div id="settingsSheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><section><h2 id="settingsTitle">Настройки</h2><label class="settingRow">Отключить блюр <input id="blurToggle" type="checkbox" onchange="savePrefs()"></label><label for="fontRange">Размер шрифта: <span id="fontValue">100%</span></label><input id="fontRange" type="range" min="85" max="135" step="5" value="100" oninput="savePrefs()"><p id="fontSample">Пример текста игры</p><div id="settingsTheme"></div><h2>Разработчики</h2><p class="devContact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 3 2 11l7 3 3 7 10-18ZM9 14l9-7-6 10-1-4Z"/></svg>Telegram: <a href="https://t.me/awukr">@awukr</a> · <a href="https://t.me/fexoz">@fexoz</a></p><p class="devContact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.5-.29-5.13-1.25-5.13-5.56 0-1.23.44-2.23 1.16-3.02-.12-.29-.5-1.43.11-2.98 0 0 .95-.3 3.1 1.15a10.8 10.8 0 0 1 5.65 0c2.15-1.45 3.1-1.15 3.1-1.15.61 1.55.23 2.69.11 2.98.72.79 1.16 1.79 1.16 3.02 0 4.32-2.63 5.27-5.14 5.55.4.35.76 1.04.76 2.09v3.1c0 .3.2.65.77.54A11.25 11.25 0 0 0 12 .75Z"/></svg>GitHub: <a href="https://github.com/Slavashirinyan">github.com/Slavashirinyan</a></p><button class="alt" onclick="closeSettings()">Готово</button></section></div>
@@ -501,6 +503,7 @@ window.onbeforeunload=e=>{if(V)e.preventDefault()};
 loadPrefs();
 render();
 devInit();
+try{document.getElementById("buildVersion").textContent="v"+NativeLAN.version()}catch(e){document.getElementById("buildVersion").textContent="Версия неизвестна"}
 </script>
 </body>
 </html>

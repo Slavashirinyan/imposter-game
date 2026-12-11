@@ -94,12 +94,17 @@ html{font-size:var(--font,16px)}body{font-size:1rem;background:radial-gradient(e
 .ch,.cin{flex:0 0 auto}.cin input{min-width:0;flex:1 1 0}.cin button{flex-shrink:0}
 html.keyboard-open #chat>div{height:100%;border-radius:0}
 .sheet>section,#ov>div{max-height:100%;min-height:0}
+/* Glass theme selector */
+.seg{position:relative;isolation:isolate;touch-action:pan-y;user-select:none;grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg .glass{position:absolute;z-index:0;top:4px;bottom:4px;left:4px;width:calc((100% - 20px)/3);border-radius:16px;background:linear-gradient(155deg,#fff4b9,#ffd45b 45%,#e7a62c);border:1px solid #fff4c9;box-shadow:0 4px 12px #0005,inset 0 2px 4px #fffc,inset 0 -3px 5px #a66b2444;transform:translateX(calc(var(--pos,0) * (100% + 6px))) scale(var(--sx,1),var(--sy,1));transition:transform .55s cubic-bezier(.2,1.45,.4,1);pointer-events:none}
+.seg button{position:relative;z-index:1;cursor:grab;touch-action:pan-y;min-width:0;overflow-wrap:anywhere;transition:color .25s}.seg button.on{background:transparent;color:#342500}.seg.dragging button{cursor:grabbing}.seg.dragging .glass{transition:none}.seg button:active{transform:none}.devContact svg{width:1.2em;height:1.2em;vertical-align:-.22em;margin-right:6px;fill:currentColor}
+@media(prefers-reduced-motion:reduce){.seg .glass{transition:none}}
 </style>
 </head>
 <body>
 <main id="app"></main>
 <button id="settingsBtn" onclick="openSettings()" aria-label="Настройки">⚙ Настройки</button>
-<div id="settingsSheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><section><h2 id="settingsTitle">Настройки</h2><label class="settingRow">Отключить блюр <input id="blurToggle" type="checkbox" onchange="savePrefs()"></label><label for="fontRange">Размер шрифта: <span id="fontValue">100%</span></label><input id="fontRange" type="range" min="85" max="135" step="5" value="100" oninput="savePrefs()"><p id="fontSample">Пример текста игры</p><div id="settingsTheme"></div><h2>Разработчики</h2><p class="devContact">✈ Telegram: <a href="https://t.me/awukr">@awukr</a> · <a href="https://t.me/fexoz">@fexoz</a></p><p class="devContact">GitHub: <a href="https://github.com/Slavashirinyan">github.com/Slavashirinyan</a></p><button class="alt" onclick="closeSettings()">Готово</button></section></div>
+<div id="settingsSheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><section><h2 id="settingsTitle">Настройки</h2><label class="settingRow">Отключить блюр <input id="blurToggle" type="checkbox" onchange="savePrefs()"></label><label for="fontRange">Размер шрифта: <span id="fontValue">100%</span></label><input id="fontRange" type="range" min="85" max="135" step="5" value="100" oninput="savePrefs()"><p id="fontSample">Пример текста игры</p><div id="settingsTheme"></div><h2>Разработчики</h2><p class="devContact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 3 2 11l7 3 3 7 10-18ZM9 14l9-7-6 10-1-4Z"/></svg>Telegram: <a href="https://t.me/awukr">@awukr</a> · <a href="https://t.me/fexoz">@fexoz</a></p><p class="devContact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.5-.29-5.13-1.25-5.13-5.56 0-1.23.44-2.23 1.16-3.02-.12-.29-.5-1.43.11-2.98 0 0 .95-.3 3.1 1.15a10.8 10.8 0 0 1 5.65 0c2.15-1.45 3.1-1.15 3.1-1.15.61 1.55.23 2.69.11 2.98.72.79 1.16 1.79 1.16 3.02 0 4.32-2.63 5.27-5.14 5.55.4.35.76 1.04.76 2.09v3.1c0 .3.2.65.77.54A11.25 11.25 0 0 0 12 .75Z"/></svg>GitHub: <a href="https://github.com/Slavashirinyan">github.com/Slavashirinyan</a></p><button class="alt" onclick="closeSettings()">Готово</button></section></div>
 <div id="errorSheet" class="sheet" hidden role="alertdialog" aria-modal="true" aria-labelledby="errorTitle"><section><div class="errorIcon">!</div><h2 id="errorTitle">Произошла ошибка</h2><p id="errorMessage"></p><button id="copyError" onclick="copyErrorLog()">Скопировать лог</button><textarea id="manualLog" hidden readonly rows="5"></textarea><p id="copyStatus" class="mut" aria-live="polite"></p><button class="alt" onclick="closeError()">Закрыть</button></section></div>
 <div id="ov" hidden></div>
 <div id="toast" hidden></div>
@@ -161,7 +166,7 @@ function newGame(code){
 function view(p){
   const end=G.phase==='end',imp=G.imps.includes(p.id);
   return{code:G.code,phase:G.phase,you:p.id,in:p.in,imp,
-    word:(p.in&&!imp)||end?G.word:'',cat:!imp||G.hint?G.cat:'',
+    word:(p.in&&!imp)||end?G.word:'',cat:!imp||G.hint||G.allImps?G.cat:'',
     players:G.players.map(q=>({id:q.id,name:q.name,on:q.on,in:q.in})),
     turn:cur(),log:G.log.slice(-40),chat:G.chat.slice(-60),voted:Object.keys(G.votes).map(Number),
     guesser:G.guesser,result:G.result,imps:end?G.imps:[]};
@@ -196,7 +201,9 @@ function start(){
   G.word=testRoom&&testWord?testWord:rnd(WORDS[G.cat]);
   G.players.forEach(p=>p.in=p.on);
   G.order=shuffle(ids);
-  G.imps=shuffle([...ids]).slice(0,Math.min(G.n,(ids.length-1)>>1));
+  G.allImps=testRoom&&devOn&&G.testRound==='all'?true:testRoom&&G.testRound==='normal'?false:Math.random()<0.12;
+  G.imps=G.allImps?[...ids]:shuffle([...ids]).slice(0,Math.min(G.n,(ids.length-1)>>1));
+  G.guesser=null;G.result='';
   dlog('info','раунд начат, тема:',G.cat,'игроков:',ids.length,'импостеров:',G.imps.length);Object.assign(G,{turn:0,log:[],votes:{},phase:'play'});
   sync();
 }
@@ -225,6 +232,7 @@ function tally(){
   const c={};Object.values(G.votes).forEach(v=>c[v]=(c[v]||0)+1);
   const top=Math.max(0,...Object.values(c)),w=Object.keys(c).filter(k=>c[k]===top);
   G.votes={};
+  if(G.allImps&&Object.keys(c).length){G.phase='end';G.result='Все были импостерами!';return}
   if(w.length!==1){G.phase='play';G.log.push({n:'Голосование',x:'ничья, играем дальше'});return}
   const p=P(+w[0]);
   if(G.imps.includes(p.id)){G.phase='guess';G.guesser=p.id;G.log.push({n:'Голосование',x:p.name+' — импостер!'})}
@@ -335,14 +343,19 @@ function render(){
 const THEMES=[['auto','🌗','Стандартная'],['light','☀️','Светлая'],['black','🌑','Чёрная']];
 let theme='auto';try{theme=localStorage.getItem('theme')||'auto'}catch(e){}
 if(!THEMES.some(t=>t[0]===theme))theme='auto';
-const themeBar=()=>`<div class="seg">${THEMES.map(([k,i,t])=>`<button data-k="${k}" class="${theme===k?'on':''}" onclick="setTheme('${k}')">${i}<span>${t}</span></button>`).join('')}</div>`;
+const themeBar=()=>`<div class="seg" style="--pos:${THEMES.findIndex(t=>t[0]===theme)}"><i class="glass" aria-hidden="true"></i>${THEMES.map(([k,i,t])=>`<button data-k="${k}" class="${theme===k?'on':''}" onclick="setTheme('${k}')">${i}<span>${t}</span></button>`).join('')}</div>`;
 const mq=matchMedia('(prefers-color-scheme:dark)');
 function paintBar(){$('#tc').content=theme==='black'?'#000000':theme==='light'||!mq.matches?'#f4f1fb':'#1d1530'}
 function setTheme(k){
   theme=k;try{localStorage.setItem('theme',k)}catch(e){}
   const h=document.documentElement;h.classList.add('th');h.dataset.t=k;setTimeout(()=>h.classList.remove('th'),450);
-  paintBar();document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+  paintBar();document.querySelectorAll('.seg').forEach(el=>{el.style.setProperty('--pos',THEMES.findIndex(t=>t[0]===k));el.style.setProperty('--sx',1);el.style.setProperty('--sy',1);el.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.k===k);b.setAttribute('aria-pressed',String(b.dataset.k===k))})});
 }
+let glassDrag=null;
+document.addEventListener('pointerdown',e=>{const el=e.target.closest('.seg');if(!el||e.button!==0||glassDrag)return;const b=e.target.closest('button');if(!b||b.dataset.k!==theme)return;glassDrag={el,id:e.pointerId,x:e.clientX,y:e.clientY,pos:THEMES.findIndex(t=>t[0]===theme),moved:false};el.style.setProperty('--sx',1.06);el.style.setProperty('--sy',1.04);el.setPointerCapture(e.pointerId)});
+document.addEventListener('pointermove',e=>{const d=glassDrag;if(!d||d.id!==e.pointerId)return;const dx=e.clientX-d.x;if(!d.moved&&Math.abs(dx)<5)return;d.moved=true;d.el.classList.add('dragging');const step=(d.el.clientWidth-2)/3;d.current=Math.max(0,Math.min(2,d.pos+dx/step));d.el.style.setProperty('--pos',d.current);d.el.style.setProperty('--sx',1.09);d.el.style.setProperty('--sy',.94)});
+function endGlass(e,cancel){const d=glassDrag;if(!d||d.id!==e.pointerId)return;glassDrag=null;d.el.classList.remove('dragging');if(d.el.hasPointerCapture(e.pointerId))d.el.releasePointerCapture(e.pointerId);setTheme(THEMES[cancel||!d.moved?d.pos:Math.round(d.current)][0])}
+document.addEventListener('pointerup',e=>endGlass(e,false));document.addEventListener('pointercancel',e=>endGlass(e,true));
 document.documentElement.dataset.t=theme;mq.addEventListener?.('change',paintBar);paintBar();
 /* ---------- чат комнаты (лобби и игра, локалка и онлайн); живёт отдельно от экрана игры ---------- */
 let chatOpen=false,chatK=0,seenK=0;
@@ -458,14 +471,14 @@ function devAllText(){
   const t0=Date.now()-DEV_KEEP,L=[...devLog.map(l=>({...l,w:'хост'})),...Object.values(devPeer).flatMap(p=>p.e.map(l=>({...l,w:p.name})))].filter(l=>l.t>=t0).sort((a,b)=>a.t-b.t);
   return`# Кто импостер? | логи комнаты: хост + ${Object.keys(devPeer).length} игр. | записей: ${L.length}\n# часы устройств могут расходиться на секунды\n`+L.map(l=>`${new Date(l.t).toISOString()} ${l.lv.toUpperCase()} [${l.w}] ${l.x}`).join('\n');
 }
-function launchTest(){if(!devOn||V||G)return showError('Выйдите из текущей комнаты');const n=Number($('#testCount').value);testWord=$('#testMode').value==='fixed'?$('#testWord').value.trim():'';if($('#testMode').value==='fixed'&&!testWord)return showError('Введите слово');if(!Number.isInteger(n)||n<3||n>12)return;testRoom=true;myName=myName||'Разработчик';newGame('TEST');for(let i=1;i<n;i++)G.players.push({id:i,name:'Бот '+i,on:true,link:{send(){}}});G.nid=n;sync();devClose()}
+function launchTest(){if(!devOn||V||G)return showError('Выйдите из текущей комнаты');const n=Number($('#testCount').value);testWord=$('#testMode').value==='fixed'?$('#testWord').value.trim():'';if($('#testMode').value==='fixed'&&!testWord)return showError('Введите слово');if(!Number.isInteger(n)||n<3||n>12)return;testRoom=true;myName=myName||'Разработчик';newGame('TEST');G.testRound=$('#testRound').value;for(let i=1;i<n;i++)G.players.push({id:i,name:'Бот '+i,on:true,link:{send(){}}});G.nid=n;sync();devClose()}
 function scheduleBots(){clearTimeout(testTimer);if(!testRoom||!G)return;testTimer=setTimeout(()=>{if(!testRoom||!G)return;if(G.phase==='play'&&cur()!==0)act(cur(),{t:'skip'});else if(G.phase==='vote'){const b=G.players.find(p=>p.id&&p.in&&!(p.id in G.votes));if(b)act(b.id,{t:'vote',id:rnd(G.players.filter(p=>p.in&&p.id!==b.id)).id})}else if(G.phase==='guess'&&G.guesser!==0)act(G.guesser,{t:'guess',text:'тестовый ответ'});},650)}
 function devOpen(v){if(!devOn)return;
   devView=v;devLive=null;
   const d=$('#dev'),T=t=>`<h2>${t}</h2>`,bar=btn('↻ Обновить',"devOpen(devView)",'alt')+btn('← Меню',"devOpen('menu')",'alt')+btn('Закрыть',"devClose()",'alt');
   let h;
   if(v==='menu')h=T('🛠 Режим разработчика')+`<div class="devgrid">${isHost&&G?btn('👥 Собрать логи всех игроков',"devAsk()",'wide'):''}${btn('📜 Логи',"devOpen('logs')")+btn('📊 Состояние',"devOpen('state')")+btn('🌐 Сеть',"devOpen('net')")+btn('💻 Устройство',"devOpen('env')")+btn('📋 Копировать лог (30 мин)',"devCopy()")+btn('⬇️ Скачать лог',"devDownload()")+btn('🧹 Очистить лог',"devClear()",'alt')+btn('🧪 Тест комнаты',"devOpen('testroom')")+btn('🧪 Тест warn/error',"devTest()",'alt')}</div>`+btn('Закрыть',"devClose()",'alt');
-  else if(v==='testroom')h=T('Тест комнаты')+`<label>Игроков (включая вас): <span id="testNum">3</span></label><input id="testCount" type="range" min="3" max="12" value="3" oninput="document.getElementById('testNum').textContent=this.value"><select id="testMode" onchange="document.getElementById('testWord').hidden=this.value!=='fixed'"><option value="random">Случайное слово</option><option value="fixed">Фиксированное слово</option></select><input id="testWord" hidden maxlength="100" placeholder="Секретное слово">`+btn('Запустить тест','launchTest()')+bar;
+  else if(v==='testroom')h=T('Тест комнаты')+`<label>Игроков (включая вас): <span id="testNum">3</span></label><input id="testCount" type="range" min="3" max="12" value="3" oninput="document.getElementById('testNum').textContent=this.value"><select id="testMode" onchange="document.getElementById('testWord').hidden=this.value!=='fixed'"><option value="random">Случайное слово</option><option value="fixed">Фиксированное слово</option></select><input id="testWord" hidden maxlength="100" placeholder="Секретное слово"><label for="testRound">Тип раунда</label><select id="testRound"><option value="random">Случайный (12% все импостеры)</option><option value="normal">Обычный раунд</option><option value="all">Все импостеры (100%)</option></select>`+btn('Запустить тест','launchTest()')+bar;
   else if(v==='logs')h=T('📜 Логи (живые)')+`<select onchange="devLvl=+this.value;devRender()">${[[0,'все'],[2,'warn и выше'],[3,'error и выше']].map(([k,t])=>`<option value="${k}" ${k===devLvl?'selected':''}>${t}</option>`).join('')}</select><div class="log" id="devlog"></div>`+btn('📋 Копировать (30 мин)',"devCopy()")+bar;
   else if(v==='state')h=T('📊 Состояние игры')+devState()+bar;
   else if(v==='net')h=T('🌐 Сеть')+devNet()+bar;

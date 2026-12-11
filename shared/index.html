@@ -99,12 +99,18 @@ html.keyboard-open #chat>div{height:100%;border-radius:0}
 .seg .glass{position:absolute;z-index:0;top:4px;bottom:4px;left:4px;width:calc((100% - 20px)/3);border-radius:16px;background:linear-gradient(155deg,#fff4b9,#ffd45b 45%,#e7a62c);border:1px solid #fff4c9;box-shadow:0 4px 12px #0005,inset 0 2px 4px #fffc,inset 0 -3px 5px #a66b2444;transform:translateX(calc(var(--pos,0) * (100% + 6px))) scale(var(--sx,1),var(--sy,1));transition:transform .55s cubic-bezier(.2,1.45,.4,1);pointer-events:none}
 .seg button{position:relative;z-index:1;cursor:grab;touch-action:pan-y;min-width:0;overflow-wrap:anywhere;transition:color .25s}.seg button.on{background:transparent;color:#342500}.seg.dragging button{cursor:grabbing}.seg.dragging .glass{transition:none}.seg button:active{transform:none}.devContact svg{width:1.2em;height:1.2em;vertical-align:-.22em;margin-right:6px;fill:currentColor}
 @media(prefers-reduced-motion:reduce){.seg .glass{transition:none}}
+#buildVersion{position:fixed;left:8px;bottom:5px;font-size:11px;opacity:.65;z-index:2147483647;pointer-events:none;color:var(--text,inherit)}
+
+/* Adaptive rendering: keep user preferences independent of automatic fallback. */
+.noBlur #ov,.noBlur .sheet,.noBlur #chat,.perfBlur #ov,.perfBlur .sheet,.perfBlur #chat{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(20,15,32,.82)}
+.perfMotion *, .perfMotion *::before,.perfMotion *::after{animation:none!important;transition:none!important}
 </style>
 </head>
 <body>
+<div id="buildVersion"><span id="versionLabel" aria-label="Версия приложения"></span> <span id="dictionaryStatus" role="status"></span></div>
 <main id="app"></main>
 <button id="settingsBtn" onclick="openSettings()" aria-label="Настройки">⚙ Настройки</button>
-<div id="settingsSheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><section><h2 id="settingsTitle">Настройки</h2><label class="settingRow">Отключить блюр <input id="blurToggle" type="checkbox" onchange="savePrefs()"></label><label for="fontRange">Размер шрифта: <span id="fontValue">100%</span></label><input id="fontRange" type="range" min="85" max="135" step="5" value="100" oninput="savePrefs()"><p id="fontSample">Пример текста игры</p><div id="settingsTheme"></div><h2>Разработчики</h2><p class="devContact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 3 2 11l7 3 3 7 10-18ZM9 14l9-7-6 10-1-4Z"/></svg>Telegram: <a href="https://t.me/awukr">@awukr</a> · <a href="https://t.me/fexoz">@fexoz</a></p><p class="devContact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.5-.29-5.13-1.25-5.13-5.56 0-1.23.44-2.23 1.16-3.02-.12-.29-.5-1.43.11-2.98 0 0 .95-.3 3.1 1.15a10.8 10.8 0 0 1 5.65 0c2.15-1.45 3.1-1.15 3.1-1.15.61 1.55.23 2.69.11 2.98.72.79 1.16 1.79 1.16 3.02 0 4.32-2.63 5.27-5.14 5.55.4.35.76 1.04.76 2.09v3.1c0 .3.2.65.77.54A11.25 11.25 0 0 0 12 .75Z"/></svg>GitHub: <a href="https://github.com/Slavashirinyan">github.com/Slavashirinyan</a></p><button class="alt" onclick="closeSettings()">Готово</button></section></div>
+<div id="settingsSheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><section><h2 id="settingsTitle">Настройки</h2><label class="settingRow">Отключить блюр <input id="blurToggle" type="checkbox" onchange="savePrefs()"></label><label class="settingRow">Автооптимизация <input id="autoPerf" type="checkbox" checked onchange="savePerf()"></label><label class="settingRow">Отключить анимации <input id="motionToggle" type="checkbox" onchange="savePerf()"></label><p id="perfStatus" aria-live="polite"></p><button class="alt" onclick="resetPerf()">Сброс автооптимизации</button><label for="fontRange">Размер шрифта: <span id="fontValue">100%</span></label><input id="fontRange" type="range" min="85" max="135" step="5" value="100" oninput="savePrefs()"><p id="fontSample">Пример текста игры</p><div id="settingsTheme"></div><h2>Разработчики</h2><p class="devContact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 3 2 11l7 3 3 7 10-18ZM9 14l9-7-6 10-1-4Z"/></svg>Telegram: <a href="https://t.me/awukr">@awukr</a> · <a href="https://t.me/fexoz">@fexoz</a></p><p class="devContact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.5-.29-5.13-1.25-5.13-5.56 0-1.23.44-2.23 1.16-3.02-.12-.29-.5-1.43.11-2.98 0 0 .95-.3 3.1 1.15a10.8 10.8 0 0 1 5.65 0c2.15-1.45 3.1-1.15 3.1-1.15.61 1.55.23 2.69.11 2.98.72.79 1.16 1.79 1.16 3.02 0 4.32-2.63 5.27-5.14 5.55.4.35.76 1.04.76 2.09v3.1c0 .3.2.65.77.54A11.25 11.25 0 0 0 12 .75Z"/></svg>GitHub: <a href="https://github.com/Slavashirinyan">github.com/Slavashirinyan</a></p><button class="alt" onclick="closeSettings()">Готово</button></section></div>
 <div id="errorSheet" class="sheet" hidden role="alertdialog" aria-modal="true" aria-labelledby="errorTitle"><section><div class="errorIcon">!</div><h2 id="errorTitle">Произошла ошибка</h2><p id="errorMessage"></p><button id="copyError" onclick="copyErrorLog()">Скопировать лог</button><textarea id="manualLog" hidden readonly rows="5"></textarea><p id="copyStatus" class="mut" aria-live="polite"></p><button class="alt" onclick="closeError()">Закрыть</button></section></div>
 <div id="ov" hidden></div>
 <div id="toast" hidden></div>
@@ -113,6 +119,7 @@ html.keyboard-open #chat>div{height:100%;border-radius:0}
 <button id="devbtn" hidden>🛠 Режим разработчика</button>
 <div id="dev" hidden></div>
 
+<script src="dictionary.js"></script>
 <script>
 /* ---------- режим разработчика: журнал (пишется у всех, показывается только после проверки) ---------- */
 const DEV_CPU='11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz',DEV_HELPER='http://127.0.0.1:47831/cpu',DEV_KEEP=30*60e3;
@@ -137,7 +144,7 @@ const rnd=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const norm=s=>String(s).toLowerCase().replace(/ё/g,'е').trim();
 const P=id=>G.players.find(p=>p.id===id);
-const cur=()=>G.order[G.turn%G.order.length];
+const cur=()=>G.current;
 let wl=null,renderKey='',cardAnim=0;
 async function keepAwake(){try{wl=await navigator.wakeLock?.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(V||G))keepAwake()});
@@ -147,99 +154,85 @@ function showError(t){dlog('error',t);$('#errorMessage').textContent=String(t);$
 function closeError(){hideAnimated($('#errorSheet'))}
 async function copyErrorLog(){const t=devText();try{if(window.NativeLAN?.copyLog){if(!NativeLAN.copyLog(t))throw Error('Clipboard unavailable')}else{await navigator.clipboard.writeText(t)}$('#copyError').textContent='Отправьте лог разработчику!';$('#copyStatus').textContent='Лог скопирован. Перед отправкой проверьте его содержимое.'}catch(e){const a=$('#manualLog');a.value=t;a.hidden=false;a.focus();a.select();$('#copyStatus').textContent='Скопируйте выделенный лог вручную.'}}
 function savePrefs(){const b=$('#blurToggle').checked,n=Number($('#fontRange').value);document.documentElement.classList.toggle('noBlur',b);document.documentElement.style.setProperty('--font',(16*n/100)+'px');$('#fontValue').textContent=n+'%';try{localStorage.setItem('noBlur',String(b));localStorage.setItem('fontScale',String(n))}catch(e){}}
+let perfLevel=0,perfAuto=true,perfManual=false,perfLast=0,perfBad=0,perfFrame=0,perfCount=0,perfSlow=0,perfStart=0,perfUntil=0;
+function applyPerf(){const r=document.documentElement;r.classList.toggle('perfBlur',perfAuto&&perfLevel>=1);r.classList.toggle('perfMotion',perfManual||(perfAuto&&perfLevel>=2));$('#perfStatus').textContent=perfAuto&&perfLevel?('Авто: '+(perfLevel===1?'без блюра':'без блюра и анимаций')):'Авто: '+(perfAuto?'наблюдение':'выключено')}
+function savePerf(){perfAuto=$('#autoPerf').checked;perfManual=$('#motionToggle').checked;try{localStorage.setItem('perfAuto',String(perfAuto));localStorage.setItem('perfManual',String(perfManual))}catch{}applyPerf();schedulePerf()}
+function resetPerf(){perfLevel=0;perfBad=0;try{localStorage.removeItem('perfLevel')}catch{}applyPerf();schedulePerf()}
+function schedulePerf(){perfUntil=performance.now()+6500;if(perfFrame||document.hidden||!perfAuto||perfLevel>=2)return;perfLast=perfStart=perfCount=perfSlow=0;perfFrame=requestAnimationFrame(samplePerf)}
+function samplePerf(t){perfFrame=0;if(document.hidden||!perfAuto||perfLevel>=2)return;if(!perfStart)perfStart=t;if(perfLast){const dt=t-perfLast;perfCount++;if(dt>34)perfSlow++}perfLast=t;if(t-perfStart>=1500){const active=!ov.hidden||!$('#settingsSheet').hidden||chatOpen||!$('#dev').hidden||app.classList.contains('in');if(active&&perfCount>0&&perfSlow/perfCount>.30)perfBad++;else perfBad=0;if(perfBad>=2){perfLevel++;perfBad=0;try{localStorage.setItem('perfLevel',String(perfLevel))}catch{}applyPerf();dlog('info','adaptive graphics level',perfLevel)}perfStart=t;perfCount=perfSlow=0;}if(perfLevel<2&&t<perfUntil)perfFrame=requestAnimationFrame(samplePerf)}
+document.addEventListener('pointerdown',schedulePerf,{passive:true});
+function initPerf(){try{perfAuto=localStorage.getItem('perfAuto')!=='false';perfManual=localStorage.getItem('perfManual')==='true';perfLevel=Math.min(2,Math.max(0,Number(localStorage.getItem('perfLevel'))||0))}catch{}$('#autoPerf').checked=perfAuto;$('#motionToggle').checked=perfManual;applyPerf();schedulePerf()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(perfFrame);perfFrame=0;perfBad=0}else schedulePerf()});
 function openSettings(){$('#settingsTheme').innerHTML=themeBar();showAnimated($('#settingsSheet'));$('#blurToggle').focus()}
 function closeSettings(){hideAnimated($('#settingsSheet'));$('#settingsBtn').focus()}
 function loadPrefs(){try{$('#blurToggle').checked=localStorage.getItem('noBlur')==='true';$('#fontRange').value=localStorage.getItem('fontScale')||'100'}catch(e){}savePrefs()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#errorSheet').hidden)closeError();else if(!$('#settingsSheet').hidden)closeSettings()}});
 /* ---------- логика хоста ---------- */
+const dictionaries = ImposterDictionary;
+const cacheKey = 'imposter.dictionary.cache.v1';
+let dictionaryCache = [];
+try {
+  const saved = JSON.parse(localStorage.getItem(cacheKey) || '[]');
+  dictionaryCache = saved.slice(0,3).filter(p => dictionaries.history(p.history)[0] === p.rev &&
+    p.rev && dictionaries.validate(p.words));
+} catch {}
+const currentHistory = () => dictionaryCache[0]?.history || [];
+const shortRevision = rev => rev === 'base' ? 'базовый' : String(rev).slice(0,7);
+function roomDictionary() {
+  return dictionaries.choose(dictionaryCache, [...G.links.values()].map(link => link.history || []));
+}
+async function syncDictionary() {
+  const badge = $('#dictionaryStatus');
+  badge.textContent = '↻ Проверяем словарь…';
+  try {
+    const previous = dictionaryCache[0];
+    const pack = await dictionaries.refresh(previous, fetch, () => badge.textContent = '↻ Обновляем слова…');
+    if (pack !== previous) {
+      const cache = [pack,...dictionaryCache.filter(p => p.rev !== pack.rev)].slice(0,3);
+      localStorage.setItem(cacheKey, JSON.stringify(cache));
+      dictionaryCache = cache;
+      if (!online && isHost && G?.phase === 'lobby') sync();
+      if (!online && host) host.send({t:'dictionary',history:currentHistory()});
+    }
+    badge.textContent = pack === previous ? '✓ Слова синхронизированы' : '✓ Словарь обновлён';
+  } catch { badge.textContent = 'Локальный словарь'; }
+  setTimeout(() => { badge.textContent = ''; }, 4000);
+}
+
 function newGame(code){
-  engine({op:"reset"});
-  isHost=true;dlog('info','хост: комната создана',code||'LAN');
-  G={code,phase:'lobby',players:[{id:0,name:myName,on:true}],nid:1,chat:[],ck:1,order:[],imps:[],votes:{},log:[],turn:0,sel:'*',n:1,hint:true};
-  keepAwake();
-  sync();
+  engine({op:'room_create',code,name:myName,test:testRoom});
+  isHost=true; G={code,phase:'lobby',players:[],sel:'*',n:1,hint:true,links:new Map()}; keepAwake(); sync();
 }
 function engine(q){const r=JSON.parse(NativeLAN.round(JSON.stringify(q)));if(!r.ok)throw Error(r.error);return r.data}
-function view(p){
-  const end=G.phase==='end', secret=engine({op:"view",id:p.id,end,active:!!p.in,hint:G.hint}),imp=secret.imp;
-  return{code:G.code,phase:G.phase,you:p.id,in:p.in,imp,
-    word:secret.word,cat:secret.cat,
-    players:G.players.map(q=>({id:q.id,name:q.name,on:q.on,in:q.in})),
-    turn:cur(),log:G.log.slice(-40),chat:G.chat.slice(-60),voted:Object.keys(G.votes).map(Number),
-    guesser:G.guesser,result:G.result,imps:secret.imps};
-}
 function sync(){
-  if(G.phase!==devPhase){dlog('info','фаза:',(devPhase||'—')+' → '+G.phase);devPhase=G.phase}
-  for(const p of G.players){if(!p.id)V=view(p);else if(p.on)p.link.send({t:'s',v:view(p)})}
+  const views=engine({op:'room_views'}).views, own=views.find(v=>v.you===0); if(!own)throw Error('Host view unavailable');
+  if (own.phase==='lobby') { const rev=roomDictionary().rev; for(const v of views)v.dictionaryRev=rev; }
+  V=own; G.phase=own.phase;G.players=own.players.map(p=>({...p,link:G.links.get(p.id)}));G.current=own.turn;G.guesser=own.guesser;G.votes=Object.fromEntries(own.voted.map(i=>[i,true]));
+  for(const v of views){if(v.you===0)continue;const L=G.links.get(v.you);if(!L)continue;const encoded=JSON.stringify(v);if(encoded===L.lastState)continue;
+    let msg={t:'s',v};const rev=(L.rev||0)+1;
+    if(L.delta){msg.rev=rev;if(L.lastView&&L.lastState){const d={};for(const k of Object.keys(v))if(JSON.stringify(v[k])!==JSON.stringify(L.lastView[k]))d[k]=v[k]===undefined?null:v[k];const patch={t:'d',base:L.rev,rev,d};if(JSON.stringify(patch).length<JSON.stringify(msg).length)msg=patch;}}
+    if(L.send(msg)!==false){L.lastState=encoded;L.lastView=v;L.rev=rev;}}
   render();if(testRoom)scheduleBots();
 }
 function hostLink(L){
   let id=null;
-  L.onmsg=m=>{
-    if(m.t==='join'&&id===null){
-      const name=String(m.name).slice(0,16);
-      let p=online?null:G.players.find(q=>!q.on&&q.name===name);
-      if(!p){p={id:G.nid++,name};G.players.push(p)}
-      p.on=true;p.link=L;id=p.id;dlog('info','игрок подключился:',name);sync();
-    }else if(id!==null){if(m.t==='logs')devGot(id,m.e);else act(id,m)}
+  L.onmsg=m=>{if(!G||!m||typeof m!=='object')return;
+    if(m.t==='join'&&id===null){try{const name=String(m.name||'').trim().slice(0,16);id=engine({op:'room_join',name}).id;L.delta=m.delta===1;L.history=dictionaries.history(m.history);G.links.set(id,L);sync()}catch(e){dlog('warn','join rejected')}}
+    else if(id!==null&&G.links.get(id)===L){if(m.t==='dictionary'){L.history=dictionaries.history(m.history);if(G.phase==='lobby')sync()}else if(m.t==='resync'){delete L.lastState;delete L.lastView;sync()}else if(m.t==='logs')devGot(id,m.e);else act(id,m)}
   };
-  L.onclose=()=>{
-    const p=P(id);if(!p||p.link!==L)return;
-    p.on=false;dlog('warn','игрок отключился:',p.name);
-    if(G.phase==='lobby')G.players=G.players.filter(q=>q!==p);
-    else{if(G.phase==='play'&&cur()===id)next();check()}
-    sync();
-  };
+  L.onclose=()=>{if(!G||id===null||G.links.get(id)!==L)return;G.links.delete(id);engine({op:'room_presence',id,on:false});sync()};
 }
-function start(){
-  const ids=G.players.filter(p=>p.on).map(p=>p.id);
-  if(ids.length<3)return showError('Нужно минимум 3 игрока');
-  const r=engine({op:'start',ids,cat:G.sel,n:G.n,mode:testRoom&&devOn?G.testRound:'random',fixed:testRoom&&devOn?testWord:''});
-  G.players.forEach(p=>p.in=p.on); G.order=r.order;
-  G.guesser=null;G.result='';
-  dlog('info','раунд начат, игроков:',ids.length);Object.assign(G,{turn:0,log:[],votes:{},phase:'play'});
-  sync();
-}
-function lobby(){engine({op:"reset"});G.players=G.players.filter(p=>p.on);G.phase='lobby';shown=false;sync()}
-function next(){for(let i=0;i<G.order.length;i++){G.turn++;if(P(cur()).on)break}}
-function act(id,m){
-  const p=P(id),boss=id===0,ph=G.phase;dlog('debug','действие:',p?.name,m.t,m.t==='say'?m.text:'');
-  if(m.t==='chat'){const x=String(m.text).slice(0,200).trim();if(x){G.chat.push({k:G.ck++,id,n:p.name,x});if(G.chat.length>100)G.chat.shift()}}else if(m.t==='say'){
-    const x=String(m.text).slice(0,100).trim();if(!x)return;
-    const c=ph==='play'&&cur()===id;if(!c)return;
-    G.log.push({n:p.name,x,c});if(c)next();
-  }else if(m.t==='skip'&&ph==='play'&&(boss||cur()===id)){
-    G.log.push({n:P(cur()).name,x:cur()===id?'сказано вслух':'ход пропущен',c:true});next();
-  }else if(m.t==='toVote'&&boss&&ph==='play'){G.phase='vote';G.votes={}}
-  else if(m.t==='vote'&&ph==='vote'&&p.in&&m.id!==id&&P(m.id)?.in){G.votes[id]=m.id;check()}
-  else if(m.t==='force'&&boss&&ph==='vote')tally();
-  else if(m.t==='force'&&boss&&ph==='guess')finish(false,'Импостер не ответил.');
-  else if(m.t==='guess'&&ph==='guess'&&id===G.guesser){
-    const ok=engine({op:'guess',text:m.text}).ok;
-    finish(ok,ok?'Он угадал слово.':'Он пойман и не угадал слово.');
-  }
-  sync();
-}
-function check(){if(G.phase==='vote'&&G.players.every(p=>!p.in||!p.on||p.id in G.votes))tally()}
-function tally(){
-  const c={};Object.values(G.votes).forEach(v=>c[v]=(c[v]||0)+1);
-  const top=Math.max(0,...Object.values(c)),w=Object.keys(c).filter(k=>c[k]===top);
-  G.votes={};
-  if(Object.keys(c).length&&engine({op:'tally',id:-1}).all){G.phase='end';G.result='Все были импостерами!';return}
-  if(w.length!==1){G.phase='play';G.log.push({n:'Голосование',x:'ничья, играем дальше'});return}
-  const p=P(+w[0]);
-  if(engine({op:'tally',id:p.id}).imp){G.phase='guess';G.guesser=p.id;G.log.push({n:'Голосование',x:p.name+' — импостер!'})}
-  else finish(true,'Выгнали мирного: '+p.name+'.');
-}
-function finish(impWin,why){dlog('info','итог:',why);G.phase='end';G.result=(impWin?'Победа импостера! ':'Победа мирных! ')+why}
+function start(){if(online)return onlineAction({t:'start',cat:G.sel,n:G.n,hint:G.hint});if(G.players.filter(p=>p.on).length<3)return showError('Нужно минимум 3 игрока');act(0,{t:'start',cat:G.sel,n:G.n,hint:G.hint,mode:testRoom&&devOn?G.testRound:'random',fixed:testRoom&&devOn?testWord:''})}
+function lobby(){shown=false;send({t:'lobby'})}
+function act(id,m){try{engine({op:'room_action',id,message:m,dictionary:id===0&&m.t==='start'?roomDictionary():undefined})}catch(e){if(id===0)showError('Действие отклонено игровым ядром');return}sync()}
 
 /* ---------- сеть ---------- */
-function send(m){if(isHost)act(0,m);else host?.send(m)}
+function send(m){if(online)return onlineAction(m);if(isHost)act(0,m);else host?.send(m)}
 function client(L){
   host=L;
-  L.onmsg=m=>{if(m.t==='s'){V=m.v;if(V.phase==='lobby')shown=false;closeOv();render()}else if(m.t==='logreq')L.send({t:'logs',e:devLog.filter(l=>l.t>=Date.now()-DEV_KEEP).slice(-600)})};
+  L.onmsg=m=>{if(m.t==='s'||m.t==='d'){if(m.t==='d'){if(!V||L.recvRev!==m.base){L.send({t:'resync'});return}V={...V,...m.d}}else V=m.v;L.recvRev=m.rev;if(V.phase==='lobby')shown=false;closeOv();render()}else if(m.t==='logreq')L.send({t:'logs',e:devLog.filter(l=>l.t>=Date.now()-DEV_KEEP).slice(-600)})};
   L.onclose=()=>{dlog('warn','связь с хостом потеряна');showError('Связь с хостом потеряна');V=host=null;closeOv();render()};
-  dlog('info','клиент: подключён к хосту');keepAwake();L.send({t:'join',name:myName});
+  dlog('info','клиент: подключён к хосту');keepAwake();L.send({t:'join',name:myName,delta:1,history:currentHistory()});
 }
 function ready(){
   myName=$('#name').value.trim().slice(0,16);
@@ -248,10 +241,10 @@ function ready(){
 }
 const links={};
 function showAnimated(e){clearTimeout(e.closeTimer);e.classList.remove('closing');e.hidden=false}
-function hideAnimated(e,done){if(e.hidden||e.classList.contains('closing'))return;e.classList.add('closing');e.closeTimer=setTimeout(()=>{e.hidden=true;e.classList.remove('closing');done?.()},matchMedia('(prefers-reduced-motion: reduce)').matches?0:240)}
+function hideAnimated(e,done){if(e.hidden||e.classList.contains('closing'))return;e.classList.add('closing');e.closeTimer=setTimeout(()=>{e.hidden=true;e.classList.remove('closing');done?.()},(document.documentElement.classList.contains('perfMotion')||matchMedia('(prefers-reduced-motion: reduce)').matches)?0:240)}
 function closeOv(){hideAnimated(ov,()=>ov.innerHTML='')}
 let leaving=false,testRoom=false,testWord='',testTimer;
-function leaveRoom(){leaving=true;stopOnline();clearTimeout(testTimer);testRoom=false;testWord='';V=G=host=null;isHost=shown=false;for(const k of Object.keys(links))delete links[k];NativeLAN.stop?.();closeOv();chatToggle(false);render();}
+function leaveRoom(){leaving=true;stopOnline();clearTimeout(testTimer);testRoom=false;testWord='';V=G=host=null;isHost=shown=false;for(const k of Object.keys(links))delete links[k];window.NativeLAN?.stop?.();closeOv();chatToggle(false);render();}
 function beginNetwork(){leaving=false;}
 
 function modal(html){showAnimated(ov);ov.innerHTML='<div class="box">'+html+'</div>'}
@@ -274,20 +267,181 @@ window.lanEvent=(event,value,id)=>{if(leaving||testRoom||online)return;
 };
 
 
-const ONLINE_BASE='https://imposter-server.imposter-64a7ce48.workers.dev';
-let online=null;
-function stopOnline(){const o=online;online=null;if(!o)return;clearTimeout(o.retry);clearTimeout(o.deadline);clearInterval(o.heartbeat);o.abort?.abort();o.ws?.close();}
-function onlineFail(o,msg){if(online!==o)return;leaveRoom();showError(msg)}
-function onlineSend(o,to,payload){if(online!==o||!o.connected||o.ws?.readyState!==1)return;const raw=JSON.stringify(payload);if(new TextEncoder().encode(raw).length<=3500){o.ws.send(JSON.stringify({type:'relay',...(to?{to}:{}),payload}));return;}const bytes=new TextEncoder().encode(raw);const key=String(++o.seq);for(let i=0;i<bytes.length;i+=1800){const part=bytes.slice(i,i+1800);o.ws.send(JSON.stringify({type:'relay',...(to?{to}:{}),payload:{t:'_chunk',key,i:i/1800,n:Math.ceil(bytes.length/1800),data:btoa(String.fromCharCode(...part))}}));}}
-function onlinePayload(o,m){const p=m.payload;if(p?.t!=='_chunk')return p;if(!Number.isInteger(p.n)||p.n<1||p.n>80||!Number.isInteger(p.i)||p.i<0||p.i>=p.n||typeof p.data!=='string'||p.data.length>2500)return;const k=m.from+':'+p.key;let a=o.parts.get(k);if(!a){if(o.parts.size>=64)o.parts.clear();a={parts:Array(p.n).fill(null),time:Date.now()};o.parts.set(k,a)}if(a.parts.length!==p.n)return;a.parts[p.i]=p.data;if(a.parts.every(x=>x!==null)){o.parts.delete(k);try{return JSON.parse(new TextDecoder().decode(Uint8Array.from(a.parts.map(x=>atob(x)).join(''),c=>c.charCodeAt(0))))}catch{}}}
-function onlinePeer(o,id){if(!o.peers.has(id)){const L={send:m=>onlineSend(o,id,m)};o.peers.set(id,L);hostLink(L)}return o.peers.get(id)}
-function openOnline(o){if(online!==o)return;const u=new URL(ONLINE_BASE.replace('https:','wss:')+'/ws');u.searchParams.set('code',o.code);u.searchParams.set('name',o.name);if(o.token)u.searchParams.set('token',o.token);const ws=o.ws=new WebSocket(u);o.connected=false;clearTimeout(o.deadline);o.deadline=setTimeout(()=>ws.close(),12000);
-ws.onmessage=e=>{if(online!==o||o.ws!==ws)return;try{const m=JSON.parse(e.data);if(m.type==='welcome'){if(Boolean(m.isHost)!==o.boss)return onlineFail(o,'Не удалось подтвердить роль хоста');clearTimeout(o.deadline);o.connected=true;o.retryCount=0;clearInterval(o.heartbeat);o.heartbeat=setInterval(()=>{if(ws.readyState===1)ws.send(JSON.stringify({type:'ping'}));for(const [k,a] of o.parts)if(Date.now()-a.time>30000)o.parts.delete(k)},25000);closeOv();if(o.boss){if(!G)newGame(o.code);else sync();}else{if(!host)client({send:m=>onlineSend(o,null,m)});else onlineSend(o,null,{t:'join',name:o.name});}return;}if(m.type==='relay'){const p=onlinePayload(o,m);if(!p)return;if(o.boss){if(p.t==='join')p.name=m.fromName;onlinePeer(o,m.from).onmsg(p)}else host?.onmsg?.(p);}else if(m.type==='player_left'&&o.boss){o.peers.get(m.playerId)?.onclose?.();o.peers.delete(m.playerId)}else if(m.type==='player_joined'&&!o.boss&&m.player?.isHost){onlineSend(o,null,{t:'join',name:o.name});}else if(m.type==='host_disconnected'){toast('Хост потерял связь. Ожидаем переподключения…')}else if(m.type==='room_closed'||m.type==='kicked'){onlineFail(o,'Онлайн-комната закрыта')}else if(m.type==='error'){showError('Ошибка онлайн-сервера: '+String(m.code||'unknown'))}}catch{showError('Ошибка обработки онлайн-сообщения')}};
-ws.onclose=()=>{if(online!==o||o.ws!==ws)return;clearTimeout(o.deadline);clearInterval(o.heartbeat);o.connected=false;o.parts.clear();if(++o.retryCount>8)return onlineFail(o,'Не удалось восстановить онлайн-соединение');toast('Восстанавливаем онлайн-соединение…');o.retry=setTimeout(()=>openOnline(o),Math.min(15000,1000*2**(o.retryCount-1)));};ws.onerror=()=>{};}
-function onlineSession(boss){beginNetwork();stopOnline();return online={boss,name:myName,peers:new Map(),parts:new Map(),seq:0,retryCount:0,connected:false}}
-async function createOnline(){if(!ready())return;const o=onlineSession(true);modal('<h2>Создание онлайн-комнаты…</h2><button class="alt" onclick="leaveRoom()">Назад</button>');o.abort=new AbortController();const timer=setTimeout(()=>o.abort.abort(),15000);try{const r=await fetch(ONLINE_BASE+'/api/rooms',{method:'POST',signal:o.abort.signal});const b=await r.json();if(online!==o)return;if(!r.ok||!b.hostToken||!/^\d{4}$/.test(b.code))throw Error();o.code=b.code;o.token=b.hostToken;openOnline(o)}catch{onlineFail(o,'Не удалось создать онлайн-комнату')}finally{clearTimeout(timer)}}
+// Local browser preview follows the loopback Worker. Installed builds use WSS.
+const ONLINE_BASE = ['localhost','127.0.0.1'].includes(location.hostname)
+  ? 'http://127.0.0.1:8787' : 'https://imposter-server-v2.imposter-64a7ce48.workers.dev';
+let online = null;
+
+const sessionKey = 'imposter.online.session.v2';
+function sessionStore() { return window.NativeLAN ? localStorage : sessionStorage; }
+function remember(o) {
+  // Cards, votes, words and chat are restored from the server only.
+  const {name,code,token,joinKey,hostKey,boss,owner} = o;
+  try { sessionStore().setItem(sessionKey, JSON.stringify({name,code,token,joinKey,hostKey,boss,owner})); } catch {}
+}
+function forget(o) {
+  try {
+    const storage = sessionStore();
+    if (JSON.parse(storage.getItem(sessionKey))?.owner === o.owner) storage.removeItem(sessionKey);
+  } catch {}
+}
+function restoreSession() {
+  let saved;
+  try { saved = JSON.parse(sessionStore().getItem(sessionKey)); } catch {}
+  if (!saved || !/^[1-9]\d{3}$/.test(saved.code) || !/^[a-f0-9]{64}$/.test(saved.joinKey) ||
+      typeof saved.name !== 'string' || !saved.name.trim() || saved.name.length > 16) return;
+  myName = saved.name;
+  const o = onlineSession(saved.boss === true);
+  Object.assign(o,{code:saved.code, token:saved.token, joinKey:saved.joinKey, hostKey:saved.hostKey});
+  remember(o);
+  modal('<h2>Возвращаемся в комнату ' + esc(o.code) + '…</h2><button onclick="leaveRoom()">Выйти</button>');
+  openOnline(o);
+}
+
+function retryOnline() {
+  const o = online;
+  if (!o || !o.code || (o.ws && o.ws.readyState < WebSocket.CLOSING)) return;
+  clearTimeout(o.retry);
+  o.lostAt = Date.now();
+  openOnline(o);
+}
+window.addEventListener('online', retryOnline);
+
+function maintainOnline(o) {
+  updateOnlineClock();
+  if (online !== o || !o.connected || document.hidden || o.ws.readyState !== WebSocket.OPEN) return;
+  const now = Date.now();
+  if (now - o.heard > 45000) { o.ws.close(); return; }
+  if (now - o.pingAt > 15000) { o.ws.send('ping'); o.pingAt = now; }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !online?.code) return;
+  if (online.connected) maintainOnline(online);
+  else retryOnline();
+});
+
+function stopOnline() {
+  const o = online;
+  online = null;
+  if (!o) return;
+  forget(o);
+  clearTimeout(o.retry);
+  clearTimeout(o.timeout);
+  clearInterval(o.clock);
+  o.abort?.abort();
+  if (o.connected && o.ws?.readyState === WebSocket.OPEN) o.ws.send(JSON.stringify({type:"leave"}));
+  o.ws?.close();
+}
+
+function onlineFail(o, message) {
+  if (online !== o) return;
+  leaveRoom();
+  showError(message);
+}
+
+function onlineAction(message) {
+  const o = online;
+  if (!o?.ready || o.ws.readyState !== WebSocket.OPEN)
+    return toast('Ожидаем подключения к серверу');
+  o.ws.send(JSON.stringify({type:'action', seq:++o.seq, message}));
+}
+
+function updateOnlineClock() {
+  const label = document.getElementById('onlineClock');
+  if (label && online && V?.deadline) {
+    const seconds = Math.ceil((V.deadline - Date.now() - online.offset) / 1000);
+    label.textContent = 'Осталось: ' + Math.max(0, seconds) + ' с';
+  }
+}
+
+function openOnline(o) {
+  if (online !== o) return;
+  const url = new URL(ONLINE_BASE.replace(/^http/, 'ws') + '/ws');
+  url.searchParams.set('code', o.code);
+  const ws = o.ws = new WebSocket(url);
+  clearTimeout(o.retry);
+  o.ready = false;
+  o.timeout = setTimeout(() => ws.close(), 15000);
+  ws.onopen = () => ws.send(JSON.stringify({type:'auth', name:o.name, token:o.token, hostKey:o.hostKey, joinKey:o.joinKey}));
+  ws.onmessage = e => {
+    if (online !== o || ws !== o.ws) return;
+    o.heard = Date.now();
+    if (e.data === 'pong') return;
+    let m;
+    try { m = JSON.parse(e.data); } catch { return ws.close(); }
+    if (m.type === 'welcome') {
+      clearTimeout(o.timeout);
+      o.connected = true;
+      o.retryCount = 0;
+      o.token = m.token;
+      o.hostKey = undefined;
+      o.seq = m.seq;
+      remember(o);
+      keepAwake();
+      return;
+    }
+    if (m.type === 'error') {
+      if (!o.connected) return onlineFail(o, 'Сервер отклонил вход: ' + m.code);
+      return showError('Сервер отклонил действие: ' + m.code);
+    }
+    if (!o.connected) return;
+    if (m.type === 'state') { shown = false; V = m.view; }
+    else if (m.type === 'delta' && V) V = {...V, ...m.patch};
+    else { ws.send(JSON.stringify({type:'resync'})); return; }
+    o.ready = true;
+    o.lostAt = null;
+    o.offset = m.serverTime - Date.now();
+    isHost = V.isHost;
+    if (isHost) {
+      G ||= {sel:'*', n:1, hint:true};
+      Object.assign(G, {code:V.code, phase:V.phase, players:V.players, current:V.turn});
+    }
+    if (V.phase === 'lobby') shown = false;
+    closeOv();
+    render();
+    updateOnlineClock();
+  };
+  ws.onclose = async e => {
+    if (online !== o || ws !== o.ws) return;
+    clearTimeout(o.timeout);
+    o.connected = o.ready = shown = false;
+    o.lostAt ||= Date.now();
+    render();
+    if ([4002,4003,4004].includes(e.code))
+      return onlineFail(o, 'Соединение с комнатой закрыто: ' + e.reason);
+    o.retryCount++;
+    if (e.code === 1006 && o.retryCount === 1 && navigator.onLine) {
+      const check = new AbortController();
+      const timer = setTimeout(() => check.abort(), 3000);
+      let missing = false;
+      try { missing = (await fetch(ONLINE_BASE+'/api/rooms/'+o.code, {signal:check.signal})).status === 404; }
+      catch {} finally { clearTimeout(timer); }
+      if (online !== o || o.ws !== ws) return;
+      if (missing) return onlineFail(o,'Эта комната уже закрыта');
+    }
+    if (Date.now() - o.lostAt > 125000) {
+      modal('<h2>Не удалось восстановить связь</h2><button onclick="retryOnline()">Повторить вход</button><button onclick="leaveRoom()">Выйти</button>');
+      return;
+    }
+    toast('Восстанавливаем онлайн-соединение…');
+    o.retry = setTimeout(() => openOnline(o), Math.min(8000, 1000 * 2 ** (o.retryCount-1)));
+  };
+}
+
+function onlineSession(boss) {
+  beginNetwork();
+  stopOnline();
+  online = {boss, name:myName, seq:0, retryCount:0, connected:false, offset:0};
+  online.joinKey = Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2,'0')).join('');
+  online.owner = online.joinKey;
+  online.heard = online.pingAt = Date.now();
+  const o = online;
+  online.clock = setInterval(() => maintainOnline(o), 500);
+  return online;
+}
+async function createOnline(){if(!ready())return;const o=onlineSession(true);modal('<h2>Создание онлайн-комнаты…</h2><button class="alt" onclick="leaveRoom()">Назад</button>');o.abort=new AbortController();const timer=setTimeout(()=>o.abort.abort(),15000);try{const r=await fetch(ONLINE_BASE+'/api/rooms',{method:'POST',signal:o.abort.signal});const b=await r.json();if(online!==o)return;if(!r.ok||!b.hostToken||!/^\d{4}$/.test(b.code))throw Error();o.code=b.code;o.hostKey=b.hostToken;remember(o);openOnline(o)}catch{onlineFail(o,'Не удалось создать онлайн-комнату')}finally{clearTimeout(timer)}}
 function joinOnline(){if(!ready())return;modal('<h2>Онлайн-комната</h2><input id="onlineCode" inputmode="numeric" maxlength="4" placeholder="Код комнаты"><button onclick="connectOnline()">Подключиться</button><button class="alt" onclick="leaveRoom()">Назад</button>')}
-function connectOnline(){const code=$('#onlineCode').value.trim();if(!/^[1-9]\d{3}$/.test(code))return showError('Введите четырёхзначный код');const o=onlineSession(false);o.code=code;modal('<h2>Подключение к онлайн-комнате…</h2><button class="alt" onclick="leaveRoom()">Назад</button>');openOnline(o)}
+function connectOnline(){const code=$('#onlineCode').value.trim();if(!/^[1-9]\d{3}$/.test(code))return showError('Введите четырёхзначный код');const o=onlineSession(false);o.code=code;remember(o);modal('<h2>Подключение к онлайн-комнате…</h2><button class="alt" onclick="leaveRoom()">Назад</button>');openOnline(o)}
 
 /* ---------- экраны ---------- */
 const btn=(t,js,cls='')=>`<button class="${cls}" onclick="${js}">${t}</button>`;
@@ -301,6 +455,7 @@ function page(v){
   const add=isHost&&!online?btn('Добавить игрока по коду','addPlayer()','alt'):'';
   if(v.phase==='lobby'){
     let h=v.code?`<div class="box c"><p class="mut">Код комнаты</p><div class="code">${esc(v.code)}</div></div>`:'<div class="box c"><h1>📶 Локальная игра</h1></div>';
+    if(!online)h+='<p class="mut c">Словарь комнаты: '+esc(shortRevision(v.dictionaryRev||'base'))+'</p>';
     h+=`<h2>Игроки: ${v.players.length}</h2>`+chips(v)+add;
     if(!isHost)return h+'<p class="mut c">Ждём, когда хост начнёт.</p>'+themeBar();
     const opt=(val,t,sel)=>`<option value="${val}" ${val===sel?'selected':''}>${t}</option>`;
@@ -312,7 +467,7 @@ function page(v){
   let h;
   if(!v.in)h='<div id="card"><small>Раунд уже идёт. Вы играете со следующего.</small></div>';
   else if(!shown)h=`<div id="card" class="${cardAnim?'flip':''}" onclick="shown=true;cardAnim=1;render()">Секрет<small>нажмите, чтобы открыть</small></div>`;
-  else h=`<div id="card" class="${v.imp?'imp':''}${cardAnim?' flip':''}" onclick="shown=false;cardAnim=1;render()">${v.imp?'Ты импостер':esc(v.word)}<small>${v.cat?'Тема: '+esc(v.cat):'Тема скрыта'}</small></div>`;
+  else h=`<div id="card" class="${v.imp?'imp':''}${cardAnim?' flip':''}" onclick="shown=false;cardAnim=1;render()">${v.imp?'Ты импостер':esc(v.word)}<small>${v.clue?'Подсказка: '+esc(v.clue):v.cat?'Тема: '+esc(v.cat):'Тема скрыта'}</small></div>`;
   if(v.phase==='play'){
     h+=`<div class="turn${v.turn===v.you?' me':''}">${v.turn===v.you?'<i class="dot"></i>Ваш ход: напишите ассоциацию':'Ходит '+nm(v.turn)}</div>`;
     if(v.turn===v.you)h+=btn('Я сказал вслух',"send({t:'skip'})",'alt');
@@ -326,26 +481,28 @@ function page(v){
   if(v.phase==='play'&&v.turn===v.you)h+=`<div class="row"><input id="msg" maxlength="100" placeholder="Ваша ассоциация" autocomplete="off" enterkeyhint="send" onkeydown="if(event.key==='Enter')say('msg','say')">${btn('➤',"say('msg','say')")}</div>`;
   if(isHost){
     if(v.phase==='play')h+=btn('Начать голосование',"send({t:'toVote'})")+(v.turn===v.you?'':btn('Пропустить ход',"send({t:'skip'})",'alt'));
-    else h+=btn('Подвести итог',"send({t:'force'})",'alt');
+    else if(!online)h+=btn('Подвести итог',"send({t:'force'})",'alt');
   }
+  if(online && v.deadline)h+='<p class="mut c" id="onlineClock"></p>';
   return h+add;
 }
-let lastHtml='';
+let lastHtml='',lastSecure=null;
 const hue=s=>Math.abs([...s].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7))%360;
 const chips=v=>`<div class="chips">${v.players.map((p,i)=>`<span class="chip${p.on?'':' off'}" style="--i:${i}"><i class="av" style="--h:${hue(p.name)}">${esc(([...p.name][0]||'?').toUpperCase())}</i>${esc(p.name)}</span>`).join('')}</div>`;
 function render(){
   const secure=!!(V?.in && shown && !['lobby','end'].includes(V.phase));
-  if(secure) window.NativeLAN?.secure?.(true);
-  const html=V?page(V)+btn('← В главное меню','leaveRoom()','alt'):menu();cardAnim=0;
+  if(secure!==lastSecure){window.NativeLAN?.secure?.(secure);lastSecure=secure;}
+  const notice=online && V ? (!online.ready?'Восстанавливаем связь…':V.hostAway?'Хост потерял связь. Ждём его возвращения.':'') : '';
+  const html=V?(notice?'<p class="mut c" role="status">'+notice+'</p>':'')+page(V)+btn('← В главное меню','leaveRoom()','alt'):menu();cardAnim=0;
   if(html!==lastHtml){ // экран перерисовывается только когда он реально изменился
-    lastHtml=html;
+    schedulePerf();lastHtml=html;
     const a=document.activeElement,fid=a?.tagName==='INPUT'&&a.id,val=a?.value;
     app.innerHTML=html;if(!V&&myName&&$('#name'))$('#name').value=myName;
     const rk=V?V.phase:'menu';app.classList.toggle('in',rk!==renderKey);renderKey=rk;
     if(fid){const e=$('#'+fid);if(e){e.value=val;e.focus()}}
     const f=$('#feed');if(f)f.scrollTop=f.scrollHeight;
   }
-  if(!secure) window.NativeLAN?.secure?.(false);
+
   chatSync();
 }
 /* ---------- темы: стандартная (как в системе), светлая, чёрная ---------- */
@@ -402,6 +559,7 @@ function chatSync(){
   if(fresh.length){
     const stick=l.scrollTop+l.clientHeight>=l.scrollHeight-40;
     l.insertAdjacentHTML('beforeend',fresh.map(m=>`<div class="m${m.id===V.you?' me':''}"><small>${esc(m.n)}</small>${esc(m.x)}</div>`).join(''));
+    while(l.childElementCount>100)l.firstElementChild.remove();
     chatK=fresh[fresh.length-1].k;
     if(stick||chatOpen||first)l.scrollTop=l.scrollHeight;
     if(first)seenK=chatK;
@@ -453,11 +611,13 @@ function devClear(){devLog.length=0;dlog('info','журнал очищен');toa
 function devTest(){console.warn('тест: предупреждение');console.error('тест: ошибка');setTimeout(()=>{throw new Error('тест: фатальная ошибка')},0);devOpen('logs')}
 function devClose(){devLive=null;const d=$('#dev');hideAnimated(d,()=>d.innerHTML='')}
 function devState(){
+  if(online)return '<p>Онлайн · '+esc(V?.phase||'подключение')+' · игроков: '+(V?.players.length||0)+'</p>';
   const g=isHost?G:V;if(!g)return'<p>Игры нет — вы в меню.</p>';
   const sec=false,rows=g.players.map(p=>`${p.id} ${esc(p.name)} — ${p.on?'онлайн':'офлайн'}${p.in?', в раунде':''}${sec&&engine({op:'tally',id:p.id}).imp?', ИМПОСТЕР':''}`).join('\n');
   return`<label><input type="checkbox" ${devSecret?'checked':''} onchange="devSecret=this.checked;devOpen('state')"> показать секреты (слово, импостеры) — только у хоста</label><div class="log">режим: ${isHost?'хост':'клиент'}\nфаза: ${g.phase}\nкомната: ${esc(g.code||'LAN')}\nходит: ${isHost?cur()??'—':g.turn}\nтема: ${esc(g.cat||'—')}${sec?'\nслово: '+esc(V?.word||''):''}\n\nИгроки:\n${rows}</div>`;
 }
 function devNet(){
+  if(online)return '<p>Онлайн · WebSocket · '+(online.connected?'подключено':'восстановление связи')+'</p>';
   const on=isHost&&G?G.players.filter(p=>p.id&&p.on).length:'—';
   return`<div class="log">транспорт: локальный TCP\nсигнализация: UDP discovery + одноразовый код\nвы: ${isHost?'хост':host?'клиент':'—'}\nкомната: ${(isHost?G?.code:V?.code)||'LAN'}\nсвязь с хостом: ${host?'есть':'нет'}\nигроков онлайн (без хоста): ${on}\nbrowser online: ${navigator.onLine}</div>`;
 }
@@ -480,13 +640,13 @@ function devAllText(){
   const t0=Date.now()-DEV_KEEP,L=[...devLog.map(l=>({...l,w:'хост'})),...Object.values(devPeer).flatMap(p=>p.e.map(l=>({...l,w:p.name})))].filter(l=>l.t>=t0).sort((a,b)=>a.t-b.t);
   return`# Кто импостер? | логи комнаты: хост + ${Object.keys(devPeer).length} игр. | записей: ${L.length}\n# часы устройств могут расходиться на секунды\n`+L.map(l=>`${new Date(l.t).toISOString()} ${l.lv.toUpperCase()} [${l.w}] ${l.x}`).join('\n');
 }
-function launchTest(){if(!devOn||V||G)return showError('Выйдите из текущей комнаты');const n=Number($('#testCount').value);testWord=$('#testMode').value==='fixed'?$('#testWord').value.trim():'';if($('#testMode').value==='fixed'&&!testWord)return showError('Введите слово');if(!Number.isInteger(n)||n<3||n>12)return;testRoom=true;myName=myName||'Разработчик';newGame('TEST');G.testRound=$('#testRound').value;for(let i=1;i<n;i++)G.players.push({id:i,name:'Бот '+i,on:true,link:{send(){}}});G.nid=n;sync();devClose()}
+function launchTest(){if(!devOn||V||G)return showError('Выйдите из текущей комнаты');const n=Number($('#testCount').value);testWord=$('#testMode').value==='fixed'?$('#testWord').value.trim():'';if($('#testMode').value==='fixed'&&!testWord)return showError('Введите слово');if(!Number.isInteger(n)||n<3||n>12)return;testRoom=true;myName=myName||'Разработчик';newGame('TEST');G.testRound=$('#testRound').value;for(let i=1;i<n;i++){const id=engine({op:'room_join',name:'Бот '+i}).id;G.links.set(id,{send(){}})}sync();devClose()}
 function scheduleBots(){clearTimeout(testTimer);if(!testRoom||!G)return;testTimer=setTimeout(()=>{if(!testRoom||!G)return;if(G.phase==='play'&&cur()!==0)act(cur(),{t:'skip'});else if(G.phase==='vote'){const b=G.players.find(p=>p.id&&p.in&&!(p.id in G.votes));if(b)act(b.id,{t:'vote',id:rnd(G.players.filter(p=>p.in&&p.id!==b.id)).id})}else if(G.phase==='guess'&&G.guesser!==0)act(G.guesser,{t:'guess',text:'тестовый ответ'});},650)}
 function devOpen(v){if(!devOn)return;
   devView=v;devLive=null;
   const d=$('#dev'),T=t=>`<h2>${t}</h2>`,bar=btn('↻ Обновить',"devOpen(devView)",'alt')+btn('← Меню',"devOpen('menu')",'alt')+btn('Закрыть',"devClose()",'alt');
   let h;
-  if(v==='menu')h=T('🛠 Режим разработчика')+`<div class="devgrid">${isHost&&G?btn('👥 Собрать логи всех игроков',"devAsk()",'wide'):''}${btn('📜 Логи',"devOpen('logs')")+btn('📊 Состояние',"devOpen('state')")+btn('🌐 Сеть',"devOpen('net')")+btn('💻 Устройство',"devOpen('env')")+btn('📋 Копировать лог (30 мин)',"devCopy()")+btn('⬇️ Скачать лог',"devDownload()")+btn('🧹 Очистить лог',"devClear()",'alt')+btn('🧪 Тест комнаты',"devOpen('testroom')")+btn('🧪 Тест warn/error',"devTest()",'alt')}</div>`+btn('Закрыть',"devClose()",'alt');
+  if(v==='menu')h=T('🛠 Режим разработчика')+`<div class="devgrid">${isHost&&G&&!online?btn('👥 Собрать логи всех игроков',"devAsk()",'wide'):''}${btn('📜 Логи',"devOpen('logs')")+btn('📊 Состояние',"devOpen('state')")+btn('🌐 Сеть',"devOpen('net')")+btn('💻 Устройство',"devOpen('env')")+btn('📋 Копировать лог (30 мин)',"devCopy()")+btn('⬇️ Скачать лог',"devDownload()")+btn('🧹 Очистить лог',"devClear()",'alt')+btn('🧪 Тест комнаты',"devOpen('testroom')")+btn('🧪 Тест warn/error',"devTest()",'alt')}</div>`+btn('Закрыть',"devClose()",'alt');
   else if(v==='testroom')h=T('Тест комнаты')+`<label>Игроков (включая вас): <span id="testNum">3</span></label><input id="testCount" type="range" min="3" max="12" value="3" oninput="document.getElementById('testNum').textContent=this.value"><select id="testMode" onchange="document.getElementById('testWord').hidden=this.value!=='fixed'"><option value="random">Случайное слово</option><option value="fixed">Фиксированное слово</option></select><input id="testWord" hidden maxlength="100" placeholder="Секретное слово"><label for="testRound">Тип раунда</label><select id="testRound"><option value="random">Случайный (12% все импостеры)</option><option value="normal">Обычный раунд</option><option value="all">Все импостеры (100%)</option></select>`+btn('Запустить тест','launchTest()')+bar;
   else if(v==='logs')h=T('📜 Логи (живые)')+`<select onchange="devLvl=+this.value;devRender()">${[[0,'все'],[2,'warn и выше'],[3,'error и выше']].map(([k,t])=>`<option value="${k}" ${k===devLvl?'selected':''}>${t}</option>`).join('')}</select><div class="log" id="devlog"></div>`+btn('📋 Копировать (30 мин)',"devCopy()")+bar;
   else if(v==='state')h=T('📊 Состояние игры')+devState()+bar;
@@ -497,10 +657,13 @@ function devOpen(v){if(!devOn)return;
   d.innerHTML=`<div>${h}</div>`;showAnimated(d);
   if(v==='logs'){devLive=devRender;devRender();const e=$('#devlog');e.scrollTop=e.scrollHeight}
 }
-window.onbeforeunload=e=>{if(V)e.preventDefault()};
-loadPrefs();
+window.onbeforeunload=e=>{if(V&&!online)e.preventDefault()};
+loadPrefs();initPerf();
 render();
 devInit();
+syncDictionary();
+restoreSession();
+try{document.getElementById("versionLabel").textContent="v"+NativeLAN.version()}catch(e){document.getElementById("versionLabel").textContent="Версия неизвестна"}
 </script>
 </body>
 </html>

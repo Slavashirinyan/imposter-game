@@ -33,8 +33,9 @@ class MainActivity : Activity() {
             webChromeClient = WebChromeClient()
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-                    if (request.url.scheme == "https" && request.url.host == "appassets.androidplatform.net" && request.url.path == "/index.html") {
-                        return WebResourceResponse("text/html", "UTF-8", assets.open("index.html"))
+                    if (request.url.scheme == "https" && request.url.host == "appassets.androidplatform.net" && request.url.path in listOf("/index.html", "/dictionary.js")) {
+                        val script = request.url.path == "/dictionary.js"
+                        return WebResourceResponse(if (script) "application/javascript" else "text/html", "UTF-8", assets.open(if (script) "dictionary.js" else "index.html"))
                     }
                     return super.shouldInterceptRequest(view, request)
                 }
@@ -68,6 +69,13 @@ class MainActivity : Activity() {
         setContentView(root)
         root.requestApplyInsets()
         web.loadUrl("https://appassets.androidplatform.net/index.html")
+        val prefs = getSharedPreferences("notification_prefs", MODE_PRIVATE)
+        if (android.os.Build.VERSION.SDK_INT >= 33 && !prefs.getBoolean("asked", false)) {
+            prefs.edit().putBoolean("asked", true).apply()
+            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 301)
+            }
+        }
     }
     private fun write(s: Socket, msg: String) { synchronized(s) { s.getOutputStream().apply { write((msg+"\n").toByteArray(Charsets.UTF_8)); flush() } } }
     private fun read(s: Socket, id: String, input: BufferedReader) {
@@ -107,6 +115,7 @@ class MainActivity : Activity() {
         } finally { sockets.forEach { it.close() }; executor.shutdownNow() }
     }
     inner class Bridge {
+        @JavascriptInterface fun version(): String = packageManager.getPackageInfo(packageName, 0).versionName ?: "unknown"
         @JavascriptInterface fun round(raw: String): String = synchronized(this@MainActivity) {
             try {
                 if (!com.chaquo.python.Python.isStarted()) com.chaquo.python.Python.start(com.chaquo.python.android.AndroidPlatform(this@MainActivity))

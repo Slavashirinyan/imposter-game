@@ -4,3 +4,12 @@ dist/
 **/build/
 *.jks
 *.keystore
+__pycache__/
+*.py[cod]
+.env
+.env.*
+.dev.vars*
+*.pem
+*.pfx
+*.p12
+*.pfx.bak

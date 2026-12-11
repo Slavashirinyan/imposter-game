@@ -100,13 +100,17 @@ html.keyboard-open #chat>div{height:100%;border-radius:0}
 .seg button{position:relative;z-index:1;cursor:grab;touch-action:pan-y;min-width:0;overflow-wrap:anywhere;transition:color .25s}.seg button.on{background:transparent;color:#342500}.seg.dragging button{cursor:grabbing}.seg.dragging .glass{transition:none}.seg button:active{transform:none}.devContact svg{width:1.2em;height:1.2em;vertical-align:-.22em;margin-right:6px;fill:currentColor}
 @media(prefers-reduced-motion:reduce){.seg .glass{transition:none}}
 #buildVersion{position:fixed;left:8px;bottom:5px;font-size:11px;opacity:.65;z-index:2147483647;pointer-events:none;color:var(--text,inherit)}
+
+/* Adaptive rendering: keep user preferences independent of automatic fallback. */
+.noBlur #ov,.noBlur .sheet,.noBlur #chat,.perfBlur #ov,.perfBlur .sheet,.perfBlur #chat{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(20,15,32,.82)}
+.perfMotion *, .perfMotion *::before,.perfMotion *::after{animation:none!important;transition:none!important}
 </style>
 </head>
 <body>
 <div id="buildVersion" aria-label="Версия приложения"></div>
 <main id="app"></main>
 <button id="settingsBtn" onclick="openSettings()" aria-label="Настройки">⚙ Настройки</button>
-<div id="settingsSheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><section><h2 id="settingsTitle">Настройки</h2><label class="settingRow">Отключить блюр <input id="blurToggle" type="checkbox" onchange="savePrefs()"></label><label for="fontRange">Размер шрифта: <span id="fontValue">100%</span></label><input id="fontRange" type="range" min="85" max="135" step="5" value="100" oninput="savePrefs()"><p id="fontSample">Пример текста игры</p><div id="settingsTheme"></div><h2>Разработчики</h2><p class="devContact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 3 2 11l7 3 3 7 10-18ZM9 14l9-7-6 10-1-4Z"/></svg>Telegram: <a href="https://t.me/awukr">@awukr</a> · <a href="https://t.me/fexoz">@fexoz</a></p><p class="devContact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.5-.29-5.13-1.25-5.13-5.56 0-1.23.44-2.23 1.16-3.02-.12-.29-.5-1.43.11-2.98 0 0 .95-.3 3.1 1.15a10.8 10.8 0 0 1 5.65 0c2.15-1.45 3.1-1.15 3.1-1.15.61 1.55.23 2.69.11 2.98.72.79 1.16 1.79 1.16 3.02 0 4.32-2.63 5.27-5.14 5.55.4.35.76 1.04.76 2.09v3.1c0 .3.2.65.77.54A11.25 11.25 0 0 0 12 .75Z"/></svg>GitHub: <a href="https://github.com/Slavashirinyan">github.com/Slavashirinyan</a></p><button class="alt" onclick="closeSettings()">Готово</button></section></div>
+<div id="settingsSheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><section><h2 id="settingsTitle">Настройки</h2><label class="settingRow">Отключить блюр <input id="blurToggle" type="checkbox" onchange="savePrefs()"></label><label class="settingRow">Автооптимизация <input id="autoPerf" type="checkbox" checked onchange="savePerf()"></label><label class="settingRow">Отключить анимации <input id="motionToggle" type="checkbox" onchange="savePerf()"></label><p id="perfStatus" aria-live="polite"></p><button class="alt" onclick="resetPerf()">Сброс автооптимизации</button><label for="fontRange">Размер шрифта: <span id="fontValue">100%</span></label><input id="fontRange" type="range" min="85" max="135" step="5" value="100" oninput="savePrefs()"><p id="fontSample">Пример текста игры</p><div id="settingsTheme"></div><h2>Разработчики</h2><p class="devContact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 3 2 11l7 3 3 7 10-18ZM9 14l9-7-6 10-1-4Z"/></svg>Telegram: <a href="https://t.me/awukr">@awukr</a> · <a href="https://t.me/fexoz">@fexoz</a></p><p class="devContact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.5-.29-5.13-1.25-5.13-5.56 0-1.23.44-2.23 1.16-3.02-.12-.29-.5-1.43.11-2.98 0 0 .95-.3 3.1 1.15a10.8 10.8 0 0 1 5.65 0c2.15-1.45 3.1-1.15 3.1-1.15.61 1.55.23 2.69.11 2.98.72.79 1.16 1.79 1.16 3.02 0 4.32-2.63 5.27-5.14 5.55.4.35.76 1.04.76 2.09v3.1c0 .3.2.65.77.54A11.25 11.25 0 0 0 12 .75Z"/></svg>GitHub: <a href="https://github.com/Slavashirinyan">github.com/Slavashirinyan</a></p><button class="alt" onclick="closeSettings()">Готово</button></section></div>
 <div id="errorSheet" class="sheet" hidden role="alertdialog" aria-modal="true" aria-labelledby="errorTitle"><section><div class="errorIcon">!</div><h2 id="errorTitle">Произошла ошибка</h2><p id="errorMessage"></p><button id="copyError" onclick="copyErrorLog()">Скопировать лог</button><textarea id="manualLog" hidden readonly rows="5"></textarea><p id="copyStatus" class="mut" aria-live="polite"></p><button class="alt" onclick="closeError()">Закрыть</button></section></div>
 <div id="ov" hidden></div>
 <div id="toast" hidden></div>
@@ -149,6 +153,15 @@ function showError(t){dlog('error',t);$('#errorMessage').textContent=String(t);$
 function closeError(){hideAnimated($('#errorSheet'))}
 async function copyErrorLog(){const t=devText();try{if(window.NativeLAN?.copyLog){if(!NativeLAN.copyLog(t))throw Error('Clipboard unavailable')}else{await navigator.clipboard.writeText(t)}$('#copyError').textContent='Отправьте лог разработчику!';$('#copyStatus').textContent='Лог скопирован. Перед отправкой проверьте его содержимое.'}catch(e){const a=$('#manualLog');a.value=t;a.hidden=false;a.focus();a.select();$('#copyStatus').textContent='Скопируйте выделенный лог вручную.'}}
 function savePrefs(){const b=$('#blurToggle').checked,n=Number($('#fontRange').value);document.documentElement.classList.toggle('noBlur',b);document.documentElement.style.setProperty('--font',(16*n/100)+'px');$('#fontValue').textContent=n+'%';try{localStorage.setItem('noBlur',String(b));localStorage.setItem('fontScale',String(n))}catch(e){}}
+let perfLevel=0,perfAuto=true,perfManual=false,perfLast=0,perfBad=0,perfFrame=0,perfCount=0,perfSlow=0,perfStart=0,perfUntil=0;
+function applyPerf(){const r=document.documentElement;r.classList.toggle('perfBlur',perfAuto&&perfLevel>=1);r.classList.toggle('perfMotion',perfManual||(perfAuto&&perfLevel>=2));$('#perfStatus').textContent=perfAuto&&perfLevel?('Авто: '+(perfLevel===1?'без блюра':'без блюра и анимаций')):'Авто: '+(perfAuto?'наблюдение':'выключено')}
+function savePerf(){perfAuto=$('#autoPerf').checked;perfManual=$('#motionToggle').checked;try{localStorage.setItem('perfAuto',String(perfAuto));localStorage.setItem('perfManual',String(perfManual))}catch{}applyPerf();schedulePerf()}
+function resetPerf(){perfLevel=0;perfBad=0;try{localStorage.removeItem('perfLevel')}catch{}applyPerf();schedulePerf()}
+function schedulePerf(){perfUntil=performance.now()+6500;if(perfFrame||document.hidden||!perfAuto||perfLevel>=2)return;perfLast=perfStart=perfCount=perfSlow=0;perfFrame=requestAnimationFrame(samplePerf)}
+function samplePerf(t){perfFrame=0;if(document.hidden||!perfAuto||perfLevel>=2)return;if(!perfStart)perfStart=t;if(perfLast){const dt=t-perfLast;perfCount++;if(dt>34)perfSlow++}perfLast=t;if(t-perfStart>=1500){const active=!ov.hidden||!$('#settingsSheet').hidden||chatOpen||!$('#dev').hidden||app.classList.contains('in');if(active&&perfCount>0&&perfSlow/perfCount>.30)perfBad++;else perfBad=0;if(perfBad>=2){perfLevel++;perfBad=0;try{localStorage.setItem('perfLevel',String(perfLevel))}catch{}applyPerf();dlog('info','adaptive graphics level',perfLevel)}perfStart=t;perfCount=perfSlow=0;}if(perfLevel<2&&t<perfUntil)perfFrame=requestAnimationFrame(samplePerf)}
+document.addEventListener('pointerdown',schedulePerf,{passive:true});
+function initPerf(){try{perfAuto=localStorage.getItem('perfAuto')!=='false';perfManual=localStorage.getItem('perfManual')==='true';perfLevel=Math.min(2,Math.max(0,Number(localStorage.getItem('perfLevel'))||0))}catch{}$('#autoPerf').checked=perfAuto;$('#motionToggle').checked=perfManual;applyPerf();schedulePerf()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(perfFrame);perfFrame=0;perfBad=0}else schedulePerf()});
 function openSettings(){$('#settingsTheme').innerHTML=themeBar();showAnimated($('#settingsSheet'));$('#blurToggle').focus()}
 function closeSettings(){hideAnimated($('#settingsSheet'));$('#settingsBtn').focus()}
 function loadPrefs(){try{$('#blurToggle').checked=localStorage.getItem('noBlur')==='true';$('#fontRange').value=localStorage.getItem('fontScale')||'100'}catch(e){}savePrefs()}
@@ -163,7 +176,7 @@ function newGame(code){
 }
 function engine(q){const r=JSON.parse(NativeLAN.round(JSON.stringify(q)));if(!r.ok)throw Error(r.error);return r.data}
 function view(p){
-  const end=G.phase==='end', secret=engine({op:"view",id:p.id,end,active:!!p.in,hint:G.hint}),imp=secret.imp;
+  const end=G.phase==='end', key=JSON.stringify([G.roundEpoch||0,end,!!p.in,G.hint]), secret=p.secretKey===key?p.secretView:engine({op:"view",id:p.id,end,active:!!p.in,hint:G.hint}),imp=secret.imp;p.secretKey=key;p.secretView=secret;
   return{code:G.code,phase:G.phase,you:p.id,in:p.in,imp,
     word:secret.word,cat:secret.cat,
     players:G.players.map(q=>({id:q.id,name:q.name,on:q.on,in:q.in})),
@@ -172,7 +185,7 @@ function view(p){
 }
 function sync(){
   if(G.phase!==devPhase){dlog('info','фаза:',(devPhase||'—')+' → '+G.phase);devPhase=G.phase}
-  for(const p of G.players){if(!p.id)V=view(p);else if(p.on)p.link.send({t:'s',v:view(p)})}
+  for(const p of G.players){if(!p.id)V=view(p);else if(p.on){const v=view(p),L=p.link;const encoded=JSON.stringify(v);if(encoded!==L.lastState){if(L.send({t:'s',v})!==false)L.lastState=encoded}}}
   render();if(testRoom)scheduleBots();
 }
 function hostLink(L){
@@ -197,16 +210,16 @@ function start(){
   const ids=G.players.filter(p=>p.on).map(p=>p.id);
   if(ids.length<3)return showError('Нужно минимум 3 игрока');
   const r=engine({op:'start',ids,cat:G.sel,n:G.n,mode:testRoom&&devOn?G.testRound:'random',fixed:testRoom&&devOn?testWord:''});
-  G.players.forEach(p=>p.in=p.on); G.order=r.order;
+  G.roundEpoch=(G.roundEpoch||0)+1;G.players.forEach(p=>p.in=p.on); G.order=r.order;
   G.guesser=null;G.result='';
   dlog('info','раунд начат, игроков:',ids.length);Object.assign(G,{turn:0,log:[],votes:{},phase:'play'});
   sync();
 }
-function lobby(){engine({op:"reset"});G.players=G.players.filter(p=>p.on);G.phase='lobby';shown=false;sync()}
+function lobby(){engine({op:"reset"});G.roundEpoch=(G.roundEpoch||0)+1;G.players=G.players.filter(p=>p.on);G.phase='lobby';shown=false;sync()}
 function next(){for(let i=0;i<G.order.length;i++){G.turn++;if(P(cur()).on)break}}
 function act(id,m){
   const p=P(id),boss=id===0,ph=G.phase;dlog('debug','действие:',p?.name,m.t,m.t==='say'?m.text:'');
-  if(m.t==='chat'){const x=String(m.text).slice(0,200).trim();if(x){G.chat.push({k:G.ck++,id,n:p.name,x});if(G.chat.length>100)G.chat.shift()}}else if(m.t==='say'){
+  if(!p||!p.on)return; if(m.t==='chat'){const x=String(m.text).slice(0,200).trim();if(x){G.chat.push({k:G.ck++,id,n:p.name,x});if(G.chat.length>100)G.chat.shift()}else return}else if(m.t==='say'){
     const x=String(m.text).slice(0,100).trim();if(!x)return;
     const c=ph==='play'&&cur()===id;if(!c)return;
     G.log.push({n:p.name,x,c});if(c)next();
@@ -220,6 +233,7 @@ function act(id,m){
     const ok=engine({op:'guess',text:m.text}).ok;
     finish(ok,ok?'Он угадал слово.':'Он пойман и не угадал слово.');
   }
+  else return;
   sync();
 }
 function check(){if(G.phase==='vote'&&G.players.every(p=>!p.in||!p.on||p.id in G.votes))tally()}
@@ -250,7 +264,7 @@ function ready(){
 }
 const links={};
 function showAnimated(e){clearTimeout(e.closeTimer);e.classList.remove('closing');e.hidden=false}
-function hideAnimated(e,done){if(e.hidden||e.classList.contains('closing'))return;e.classList.add('closing');e.closeTimer=setTimeout(()=>{e.hidden=true;e.classList.remove('closing');done?.()},matchMedia('(prefers-reduced-motion: reduce)').matches?0:240)}
+function hideAnimated(e,done){if(e.hidden||e.classList.contains('closing'))return;e.classList.add('closing');e.closeTimer=setTimeout(()=>{e.hidden=true;e.classList.remove('closing');done?.()},(document.documentElement.classList.contains('perfMotion')||matchMedia('(prefers-reduced-motion: reduce)').matches)?0:240)}
 function closeOv(){hideAnimated(ov,()=>ov.innerHTML='')}
 let leaving=false,testRoom=false,testWord='',testTimer;
 function leaveRoom(){leaving=true;stopOnline();clearTimeout(testTimer);testRoom=false;testWord='';V=G=host=null;isHost=shown=false;for(const k of Object.keys(links))delete links[k];NativeLAN.stop?.();closeOv();chatToggle(false);render();}
@@ -280,11 +294,11 @@ const ONLINE_BASE='https://imposter-server.imposter-64a7ce48.workers.dev';
 let online=null;
 function stopOnline(){const o=online;online=null;if(!o)return;clearTimeout(o.retry);clearTimeout(o.deadline);clearInterval(o.heartbeat);o.abort?.abort();o.ws?.close();}
 function onlineFail(o,msg){if(online!==o)return;leaveRoom();showError(msg)}
-function onlineSend(o,to,payload){if(online!==o||!o.connected||o.ws?.readyState!==1)return;const raw=JSON.stringify(payload);if(new TextEncoder().encode(raw).length<=3500){o.ws.send(JSON.stringify({type:'relay',...(to?{to}:{}),payload}));return;}const bytes=new TextEncoder().encode(raw);const key=String(++o.seq);for(let i=0;i<bytes.length;i+=1800){const part=bytes.slice(i,i+1800);o.ws.send(JSON.stringify({type:'relay',...(to?{to}:{}),payload:{t:'_chunk',key,i:i/1800,n:Math.ceil(bytes.length/1800),data:btoa(String.fromCharCode(...part))}}));}}
+function onlineSend(o,to,payload){if(online!==o||!o.connected||o.ws?.readyState!==1)return false;const raw=JSON.stringify(payload),bytes=new TextEncoder().encode(raw);if(bytes.length<=3500){o.ws.send(JSON.stringify({type:'relay',...(to?{to}:{}),payload}));return true;}const key=String(++o.seq);for(let i=0;i<bytes.length;i+=1800){const part=bytes.slice(i,i+1800);o.ws.send(JSON.stringify({type:'relay',...(to?{to}:{}),payload:{t:'_chunk',key,i:i/1800,n:Math.ceil(bytes.length/1800),data:btoa(String.fromCharCode(...part))}}));}return true;}
 function onlinePayload(o,m){const p=m.payload;if(p?.t!=='_chunk')return p;if(!Number.isInteger(p.n)||p.n<1||p.n>80||!Number.isInteger(p.i)||p.i<0||p.i>=p.n||typeof p.data!=='string'||p.data.length>2500)return;const k=m.from+':'+p.key;let a=o.parts.get(k);if(!a){if(o.parts.size>=64)o.parts.clear();a={parts:Array(p.n).fill(null),time:Date.now()};o.parts.set(k,a)}if(a.parts.length!==p.n)return;a.parts[p.i]=p.data;if(a.parts.every(x=>x!==null)){o.parts.delete(k);try{return JSON.parse(new TextDecoder().decode(Uint8Array.from(a.parts.map(x=>atob(x)).join(''),c=>c.charCodeAt(0))))}catch{}}}
 function onlinePeer(o,id){if(!o.peers.has(id)){const L={send:m=>onlineSend(o,id,m)};o.peers.set(id,L);hostLink(L)}return o.peers.get(id)}
 function openOnline(o){if(online!==o)return;const u=new URL(ONLINE_BASE.replace('https:','wss:')+'/ws');u.searchParams.set('code',o.code);u.searchParams.set('name',o.name);if(o.token)u.searchParams.set('token',o.token);const ws=o.ws=new WebSocket(u);o.connected=false;clearTimeout(o.deadline);o.deadline=setTimeout(()=>ws.close(),12000);
-ws.onmessage=e=>{if(online!==o||o.ws!==ws)return;try{const m=JSON.parse(e.data);if(m.type==='welcome'){if(Boolean(m.isHost)!==o.boss)return onlineFail(o,'Не удалось подтвердить роль хоста');clearTimeout(o.deadline);o.connected=true;o.retryCount=0;clearInterval(o.heartbeat);o.heartbeat=setInterval(()=>{if(ws.readyState===1)ws.send(JSON.stringify({type:'ping'}));for(const [k,a] of o.parts)if(Date.now()-a.time>30000)o.parts.delete(k)},25000);closeOv();if(o.boss){if(!G)newGame(o.code);else sync();}else{if(!host)client({send:m=>onlineSend(o,null,m)});else onlineSend(o,null,{t:'join',name:o.name});}return;}if(m.type==='relay'){const p=onlinePayload(o,m);if(!p)return;if(o.boss){if(p.t==='join')p.name=m.fromName;onlinePeer(o,m.from).onmsg(p)}else host?.onmsg?.(p);}else if(m.type==='player_left'&&o.boss){o.peers.get(m.playerId)?.onclose?.();o.peers.delete(m.playerId)}else if(m.type==='player_joined'&&!o.boss&&m.player?.isHost){onlineSend(o,null,{t:'join',name:o.name});}else if(m.type==='host_disconnected'){toast('Хост потерял связь. Ожидаем переподключения…')}else if(m.type==='room_closed'||m.type==='kicked'){onlineFail(o,'Онлайн-комната закрыта')}else if(m.type==='error'){showError('Ошибка онлайн-сервера: '+String(m.code||'unknown'))}}catch{showError('Ошибка обработки онлайн-сообщения')}};
+ws.onmessage=e=>{if(online!==o||o.ws!==ws)return;try{const m=JSON.parse(e.data);if(m.type==='welcome'){if(Boolean(m.isHost)!==o.boss)return onlineFail(o,'Не удалось подтвердить роль хоста');clearTimeout(o.deadline);o.connected=true;o.retryCount=0;clearInterval(o.heartbeat);o.heartbeat=setInterval(()=>{if(ws.readyState===1)ws.send(JSON.stringify({type:'ping'}));for(const [k,a] of o.parts)if(Date.now()-a.time>30000)o.parts.delete(k)},25000);closeOv();if(o.boss){if(!G)newGame(o.code);else{for(const p of G.players)if(p.link)delete p.link.lastState;sync();}}else{if(!host)client({send:m=>onlineSend(o,null,m)});else onlineSend(o,null,{t:'join',name:o.name});}return;}if(m.type==='relay'){const p=onlinePayload(o,m);if(!p)return;if(o.boss){if(p.t==='join')p.name=m.fromName;onlinePeer(o,m.from).onmsg(p)}else host?.onmsg?.(p);}else if(m.type==='player_left'&&o.boss){o.peers.get(m.playerId)?.onclose?.();o.peers.delete(m.playerId)}else if(m.type==='player_joined'&&!o.boss&&m.player?.isHost){onlineSend(o,null,{t:'join',name:o.name});}else if(m.type==='host_disconnected'){toast('Хост потерял связь. Ожидаем переподключения…')}else if(m.type==='room_closed'||m.type==='kicked'){onlineFail(o,'Онлайн-комната закрыта')}else if(m.type==='error'){showError('Ошибка онлайн-сервера: '+String(m.code||'unknown'))}}catch{showError('Ошибка обработки онлайн-сообщения')}};
 ws.onclose=()=>{if(online!==o||o.ws!==ws)return;clearTimeout(o.deadline);clearInterval(o.heartbeat);o.connected=false;o.parts.clear();if(++o.retryCount>8)return onlineFail(o,'Не удалось восстановить онлайн-соединение');toast('Восстанавливаем онлайн-соединение…');o.retry=setTimeout(()=>openOnline(o),Math.min(15000,1000*2**(o.retryCount-1)));};ws.onerror=()=>{};}
 function onlineSession(boss){beginNetwork();stopOnline();return online={boss,name:myName,peers:new Map(),parts:new Map(),seq:0,retryCount:0,connected:false}}
 async function createOnline(){if(!ready())return;const o=onlineSession(true);modal('<h2>Создание онлайн-комнаты…</h2><button class="alt" onclick="leaveRoom()">Назад</button>');o.abort=new AbortController();const timer=setTimeout(()=>o.abort.abort(),15000);try{const r=await fetch(ONLINE_BASE+'/api/rooms',{method:'POST',signal:o.abort.signal});const b=await r.json();if(online!==o)return;if(!r.ok||!b.hostToken||!/^\d{4}$/.test(b.code))throw Error();o.code=b.code;o.token=b.hostToken;openOnline(o)}catch{onlineFail(o,'Не удалось создать онлайн-комнату')}finally{clearTimeout(timer)}}
@@ -332,12 +346,13 @@ function page(v){
   }
   return h+add;
 }
-let lastHtml='';
+let lastHtml='',lastSecure=null;
 const hue=s=>Math.abs([...s].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7))%360;
 const chips=v=>`<div class="chips">${v.players.map((p,i)=>`<span class="chip${p.on?'':' off'}" style="--i:${i}"><i class="av" style="--h:${hue(p.name)}">${esc(([...p.name][0]||'?').toUpperCase())}</i>${esc(p.name)}</span>`).join('')}</div>`;
 function render(){
+  schedulePerf();
   const secure=!!(V?.in && shown && !['lobby','end'].includes(V.phase));
-  if(secure) window.NativeLAN?.secure?.(true);
+  if(secure!==lastSecure){window.NativeLAN?.secure?.(secure);lastSecure=secure;}
   const html=V?page(V)+btn('← В главное меню','leaveRoom()','alt'):menu();cardAnim=0;
   if(html!==lastHtml){ // экран перерисовывается только когда он реально изменился
     lastHtml=html;
@@ -347,7 +362,7 @@ function render(){
     if(fid){const e=$('#'+fid);if(e){e.value=val;e.focus()}}
     const f=$('#feed');if(f)f.scrollTop=f.scrollHeight;
   }
-  if(!secure) window.NativeLAN?.secure?.(false);
+
   chatSync();
 }
 /* ---------- темы: стандартная (как в системе), светлая, чёрная ---------- */
@@ -404,6 +419,7 @@ function chatSync(){
   if(fresh.length){
     const stick=l.scrollTop+l.clientHeight>=l.scrollHeight-40;
     l.insertAdjacentHTML('beforeend',fresh.map(m=>`<div class="m${m.id===V.you?' me':''}"><small>${esc(m.n)}</small>${esc(m.x)}</div>`).join(''));
+    while(l.childElementCount>100)l.firstElementChild.remove();
     chatK=fresh[fresh.length-1].k;
     if(stick||chatOpen||first)l.scrollTop=l.scrollHeight;
     if(first)seenK=chatK;
@@ -500,7 +516,7 @@ function devOpen(v){if(!devOn)return;
   if(v==='logs'){devLive=devRender;devRender();const e=$('#devlog');e.scrollTop=e.scrollHeight}
 }
 window.onbeforeunload=e=>{if(V)e.preventDefault()};
-loadPrefs();
+loadPrefs();initPerf();
 render();
 devInit();
 try{document.getElementById("buildVersion").textContent="v"+NativeLAN.version()}catch(e){document.getElementById("buildVersion").textContent="Версия неизвестна"}

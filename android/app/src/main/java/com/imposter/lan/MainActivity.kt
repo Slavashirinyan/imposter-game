@@ -68,6 +68,13 @@ class MainActivity : Activity() {
         setContentView(root)
         root.requestApplyInsets()
         web.loadUrl("https://appassets.androidplatform.net/index.html")
+        val prefs = getSharedPreferences("notification_prefs", MODE_PRIVATE)
+        if (android.os.Build.VERSION.SDK_INT >= 33 && !prefs.getBoolean("asked", false)) {
+            prefs.edit().putBoolean("asked", true).apply()
+            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 301)
+            }
+        }
     }
     private fun write(s: Socket, msg: String) { synchronized(s) { s.getOutputStream().apply { write((msg+"\n").toByteArray(Charsets.UTF_8)); flush() } } }
     private fun read(s: Socket, id: String, input: BufferedReader) {

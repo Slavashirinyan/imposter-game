@@ -15,9 +15,39 @@ def load_words():
         except (OSError, ValueError, TypeError): pass
     raise ValueError('No valid dictionary')
 state = {}
+local_room = None
+local_tokens = {}
+def local_dispatch(q):
+    global local_room, local_tokens
+    from authoritative import Room, Rejected
+    op=q['op']
+    if op=='room_create':
+        local_room=Room(q['code'], test=q.get('test') is True); local_tokens={}
+        token=local_room.join(q['name']); local_tokens[0]=token
+        return {'id':0}
+    if local_room is None: raise Rejected('no room')
+    if op=='room_join':
+        token=local_room.join(q['name']); i=local_room.identity(token); local_tokens[i]=token; return {'id':i}
+    if op=='room_presence':
+        i=q['id']; local_room.presence(local_tokens[i],q['on'])
+        if not q['on'] and local_room.phase=='lobby' and i!=0:
+            del local_room.players[i]; del local_room.tokens[local_tokens.pop(i)]
+        return {}
+    if op=='room_action':
+        local_room.action(local_tokens[q['id']],q['message'])
+        if local_room.phase=='lobby':
+            for i in list(local_room.players):
+                if not local_room.players[i]['on'] and i!=0:
+                    del local_room.players[i]; del local_room.tokens[local_tokens.pop(i)]
+        return {}
+    if op=='room_views':
+        return {'views':[local_room.view(local_tokens[i]) for i in local_room.players if local_room.players[i]['on']]}
+    raise Rejected('unknown room operation')
+
 def dispatch(q):
     global state
     op=q['op']
+    if op.startswith('room_'): return local_dispatch(q)
     if op=='views':
         requests=q['requests']
         if not isinstance(requests,list) or len(requests)>12 or any(r.get('op')!='view' for r in requests): raise ValueError('Invalid views')

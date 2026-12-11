@@ -6,13 +6,13 @@ from round_engine import load_words
 class Rejected(ValueError): pass
 
 class Room:
-    def __init__(self, code):
-        self.code=code; self.players={}; self.tokens={}; self.host=None; self.phase='lobby'
+    def __init__(self, code, test=False):
+        self.test=test; self.code=code; self.players={}; self.tokens={}; self.host=None; self.next_id=0; self.phase='lobby'
         self.order=[]; self.turn=0; self.votes={}; self.chat=[]; self.log=[]; self.ck=0
         self.word=''; self.cat=''; self.imps=set(); self.all=False; self.guesser=None; self.result=''; self.hint=True
     def join(self,name):
         if not isinstance(name,str) or not name.strip() or len(name)>16 or len(self.players)>=12: raise Rejected('join')
-        i=max(self.players,default=-1)+1; token=secrets.token_urlsafe(32)
+        i=self.next_id; self.next_id+=1; token=secrets.token_urlsafe(32)
         self.players[i]={'id':i,'name':name.strip(),'on':True,'in':False}; self.tokens[token]=i
         if self.host is None: self.host=i
         return token
@@ -40,6 +40,10 @@ class Room:
             ids=[j for j,q in self.players.items() if q['on']]; words=load_words(); cat=m.get('cat','*'); n=m.get('n',1); hint=m.get('hint',True)
             if len(ids)<3 or not isinstance(cat,str) or (cat!='*' and cat not in words) or type(n)!=int or n not in (1,2) or type(hint)!=bool: raise Rejected('settings')
             r=secrets.SystemRandom(); self.cat=r.choice(list(words)) if cat=='*' else cat; self.word=r.choice(words[self.cat]); self.all=r.randrange(100)<12; self.imps=set(ids if self.all else r.sample(ids,min(n,(len(ids)-1)//2))); self.order=ids[:]; r.shuffle(self.order)
+            if self.test:
+                if m.get('fixed'): self.word=str(m['fixed'])[:100]
+                if m.get('mode') in ('all','normal'):
+                    self.all=m['mode']=='all'; self.imps=set(ids if self.all else r.sample(ids,min(n,(len(ids)-1)//2)))
             for j,q in self.players.items(): q['in']=j in ids
             self.turn=0; self.votes={}; self.log=[]; self.guesser=None; self.result=''; self.hint=hint; self.phase='play'
         elif t=='lobby' and boss and ph=='end':
@@ -50,7 +54,7 @@ class Room:
         elif t=='say' and ph=='play' and p['in'] and self.current()==i:
             self.log.append(dict(n=p['name'],x=self.message(m,100),c=True)); self.advance()
         elif t=='skip' and ph=='play' and (boss or (p['in'] and self.current()==i)):
-            self.log.append(dict(n=self.players[self.current()]['name'],x='ход пропущен',c=True)); self.advance()
+            self.log.append(dict(n=self.players[self.current()]['name'],x='сказано вслух' if self.current()==i else 'ход пропущен',c=True)); self.advance()
         elif t=='toVote' and boss and ph=='play': self.phase='vote'; self.votes={}
         elif t=='vote' and ph=='vote' and p['in'] and i not in self.votes:
             j=m.get('id');
@@ -77,6 +81,6 @@ class Room:
         w=[j for j,n in c.items() if n==max(c.values())]
         if len(w)!=1: self.phase='play'; self.log.append(dict(n='Голосование',x='ничья, играем дальше')); return
         j=w[0]
-        if j in self.imps: self.phase='guess'; self.guesser=j
+        if j in self.imps: self.phase='guess'; self.guesser=j; self.log.append(dict(n='Голосование',x=self.players[j]['name']+' — импостер!'))
         else: self.finish(True,'Выгнали мирного: '+self.players[j]['name']+'.')
     def finish(self,win,why): self.phase='end'; self.result=('Победа импостера! ' if win else 'Победа мирных! ')+why

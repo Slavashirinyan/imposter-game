@@ -143,7 +143,7 @@ const rnd=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const norm=s=>String(s).toLowerCase().replace(/ё/g,'е').trim();
 const P=id=>G.players.find(p=>p.id===id);
-const cur=()=>G.order[G.turn%G.order.length];
+const cur=()=>G.current;
 let wl=null,renderKey='',cardAnim=0;
 async function keepAwake(){try{wl=await navigator.wakeLock?.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(V||G))keepAwake()});
@@ -168,93 +168,30 @@ function loadPrefs(){try{$('#blurToggle').checked=localStorage.getItem('noBlur')
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#errorSheet').hidden)closeError();else if(!$('#settingsSheet').hidden)closeSettings()}});
 /* ---------- логика хоста ---------- */
 function newGame(code){
-  engine({op:"reset"});
-  isHost=true;dlog('info','хост: комната создана',code||'LAN');
-  G={code,phase:'lobby',players:[{id:0,name:myName,on:true}],nid:1,chat:[],ck:1,order:[],imps:[],votes:{},log:[],turn:0,sel:'*',n:1,hint:true};
-  keepAwake();
-  sync();
+  engine({op:'room_create',code,name:myName,test:testRoom});
+  isHost=true; G={code,phase:'lobby',players:[],sel:'*',n:1,hint:true,links:new Map()}; keepAwake(); sync();
 }
 function engine(q){const r=JSON.parse(NativeLAN.round(JSON.stringify(q)));if(!r.ok)throw Error(r.error);return r.data}
-function view(p,common){
-  const end=G.phase==='end', key=JSON.stringify([G.roundEpoch||0,end,!!p.in,G.hint]), secret=p.secretKey===key?p.secretView:engine({op:"view",id:p.id,end,active:!!p.in,hint:G.hint}),imp=secret.imp;p.secretKey=key;p.secretView=secret;
-  return{code:G.code,phase:G.phase,you:p.id,in:p.in,imp,
-    word:secret.word,cat:secret.cat,
-    ...common,
-    guesser:G.guesser,result:G.result,imps:secret.imps};
-}
-// Full snapshots remain the compatibility and recovery path.
 function sync(){
-  if(G.phase!==devPhase){dlog('info','фаза:',(devPhase||'—')+' → '+G.phase);devPhase=G.phase}
-  const common={players:G.players.map(q=>({id:q.id,name:q.name,on:q.on,in:q.in})),turn:cur(),log:G.log.slice(-40),chat:G.chat.slice(-60),voted:Object.keys(G.votes).map(Number)};
-  const pending=G.players.filter(p=>!p.id||p.on).filter(p=>p.secretKey!==JSON.stringify([G.roundEpoch||0,G.phase==='end',!!p.in,G.hint]));
-  if(pending.length){const requests=pending.map(p=>({op:'view',id:p.id,end:G.phase==='end',active:!!p.in,hint:G.hint}));let views;try{views=engine({op:'views',requests}).views}catch{views=requests.map(engine)};pending.forEach((p,i)=>{p.secretKey=JSON.stringify([G.roundEpoch||0,G.phase==='end',!!p.in,G.hint]);p.secretView=views[i]})}
-  for(const p of G.players){if(!p.id)V=view(p,common);else if(p.on){const v=view(p,common),L=p.link,encoded=JSON.stringify(v);if(encoded===L.lastState)continue;
+  const views=engine({op:'room_views'}).views, own=views.find(v=>v.you===0); if(!own)throw Error('Host view unavailable');
+  V=own; G.phase=own.phase;G.players=own.players.map(p=>({...p,link:G.links.get(p.id)}));G.current=own.turn;G.guesser=own.guesser;G.votes=Object.fromEntries(own.voted.map(i=>[i,true]));
+  for(const v of views){if(v.you===0)continue;const L=G.links.get(v.you);if(!L)continue;const encoded=JSON.stringify(v);if(encoded===L.lastState)continue;
     let msg={t:'s',v};const rev=(L.rev||0)+1;
     if(L.delta){msg.rev=rev;if(L.lastView&&L.lastState){const d={};for(const k of Object.keys(v))if(JSON.stringify(v[k])!==JSON.stringify(L.lastView[k]))d[k]=v[k]===undefined?null:v[k];const patch={t:'d',base:L.rev,rev,d};if(JSON.stringify(patch).length<JSON.stringify(msg).length)msg=patch;}}
-    if(L.send(msg)!==false){L.lastState=encoded;L.lastView=v;L.rev=rev;}}}
+    if(L.send(msg)!==false){L.lastState=encoded;L.lastView=v;L.rev=rev;}}
   render();if(testRoom)scheduleBots();
 }
 function hostLink(L){
   let id=null;
-  L.onmsg=m=>{
-    if(m.t==='join'&&id===null){
-      const name=String(m.name).slice(0,16);
-      let p=online?null:G.players.find(q=>!q.on&&q.name===name);
-      if(!p){p={id:G.nid++,name};G.players.push(p)}
-      L.delta=m.delta===1;p.on=true;p.link=L;id=p.id;dlog('info','игрок подключился:',name);sync();
-    }else if(id!==null){if(m.t==='resync'){delete L.lastState;delete L.lastView;sync()}else if(m.t==='logs')devGot(id,m.e);else act(id,m)}
+  L.onmsg=m=>{if(!G||!m||typeof m!=='object')return;
+    if(m.t==='join'&&id===null){try{const name=String(m.name||'').trim().slice(0,16);id=engine({op:'room_join',name}).id;L.delta=m.delta===1;G.links.set(id,L);sync()}catch(e){dlog('warn','join rejected')}}
+    else if(id!==null&&G.links.get(id)===L){if(m.t==='resync'){delete L.lastState;delete L.lastView;sync()}else if(m.t==='logs')devGot(id,m.e);else act(id,m)}
   };
-  L.onclose=()=>{
-    const p=P(id);if(!p||p.link!==L)return;
-    p.on=false;dlog('warn','игрок отключился:',p.name);
-    if(G.phase==='lobby')G.players=G.players.filter(q=>q!==p);
-    else{if(G.phase==='play'&&cur()===id)next();check()}
-    sync();
-  };
+  L.onclose=()=>{if(!G||id===null||G.links.get(id)!==L)return;G.links.delete(id);engine({op:'room_presence',id,on:false});sync()};
 }
-function start(){
-  const ids=G.players.filter(p=>p.on).map(p=>p.id);
-  if(ids.length<3)return showError('Нужно минимум 3 игрока');
-  const r=engine({op:'start',ids,cat:G.sel,n:G.n,mode:testRoom&&devOn?G.testRound:'random',fixed:testRoom&&devOn?testWord:''});
-  G.roundEpoch=(G.roundEpoch||0)+1;G.players.forEach(p=>p.in=p.on); G.order=r.order;
-  G.guesser=null;G.result='';
-  dlog('info','раунд начат, игроков:',ids.length);Object.assign(G,{turn:0,log:[],votes:{},phase:'play'});
-  sync();
-}
-function lobby(){engine({op:"reset"});G.roundEpoch=(G.roundEpoch||0)+1;G.players=G.players.filter(p=>p.on);G.phase='lobby';shown=false;sync()}
-function next(){for(let i=0;i<G.order.length;i++){G.turn++;if(P(cur()).on)break}}
-function act(id,m){
-  const p=P(id),boss=id===0,ph=G.phase;dlog('debug','действие:',p?.name,m.t,m.t==='say'?m.text:'');
-  if(!p||!p.on)return; if(m.t==='chat'){const x=String(m.text).slice(0,200).trim();if(x){G.chat.push({k:G.ck++,id,n:p.name,x});if(G.chat.length>100)G.chat.shift()}else return}else if(m.t==='say'){
-    const x=String(m.text).slice(0,100).trim();if(!x)return;
-    const c=ph==='play'&&cur()===id;if(!c)return;
-    G.log.push({n:p.name,x,c});if(c)next();
-  }else if(m.t==='skip'&&ph==='play'&&(boss||cur()===id)){
-    G.log.push({n:P(cur()).name,x:cur()===id?'сказано вслух':'ход пропущен',c:true});next();
-  }else if(m.t==='toVote'&&boss&&ph==='play'){G.phase='vote';G.votes={}}
-  else if(m.t==='vote'&&ph==='vote'&&p.in&&m.id!==id&&P(m.id)?.in){G.votes[id]=m.id;check()}
-  else if(m.t==='force'&&boss&&ph==='vote')tally();
-  else if(m.t==='force'&&boss&&ph==='guess')finish(false,'Импостер не ответил.');
-  else if(m.t==='guess'&&ph==='guess'&&id===G.guesser){
-    const ok=engine({op:'guess',text:m.text}).ok;
-    finish(ok,ok?'Он угадал слово.':'Он пойман и не угадал слово.');
-  }
-  else return;
-  if(G.log.length>100)G.log.splice(0,G.log.length-100);
-  sync();
-}
-function check(){if(G.phase==='vote'&&G.players.every(p=>!p.in||!p.on||p.id in G.votes))tally()}
-function tally(){
-  const c={};Object.values(G.votes).forEach(v=>c[v]=(c[v]||0)+1);
-  const top=Math.max(0,...Object.values(c)),w=Object.keys(c).filter(k=>c[k]===top);
-  G.votes={};
-  if(Object.keys(c).length&&engine({op:'tally',id:-1}).all){G.phase='end';G.result='Все были импостерами!';return}
-  if(w.length!==1){G.phase='play';G.log.push({n:'Голосование',x:'ничья, играем дальше'});return}
-  const p=P(+w[0]);
-  if(engine({op:'tally',id:p.id}).imp){G.phase='guess';G.guesser=p.id;G.log.push({n:'Голосование',x:p.name+' — импостер!'})}
-  else finish(true,'Выгнали мирного: '+p.name+'.');
-}
-function finish(impWin,why){dlog('info','итог:',why);G.phase='end';G.result=(impWin?'Победа импостера! ':'Победа мирных! ')+why}
+function start(){if(G.players.filter(p=>p.on).length<3)return showError('Нужно минимум 3 игрока');act(0,{t:'start',cat:G.sel,n:G.n,hint:G.hint,mode:testRoom&&devOn?G.testRound:'random',fixed:testRoom&&devOn?testWord:''})}
+function lobby(){shown=false;act(0,{t:'lobby'})}
+function act(id,m){try{engine({op:'room_action',id,message:m})}catch(e){if(id===0)showError('Действие отклонено игровым ядром');return}sync()}
 
 /* ---------- сеть ---------- */
 function send(m){if(isHost)act(0,m);else host?.send(m)}
@@ -504,7 +441,7 @@ function devAllText(){
   const t0=Date.now()-DEV_KEEP,L=[...devLog.map(l=>({...l,w:'хост'})),...Object.values(devPeer).flatMap(p=>p.e.map(l=>({...l,w:p.name})))].filter(l=>l.t>=t0).sort((a,b)=>a.t-b.t);
   return`# Кто импостер? | логи комнаты: хост + ${Object.keys(devPeer).length} игр. | записей: ${L.length}\n# часы устройств могут расходиться на секунды\n`+L.map(l=>`${new Date(l.t).toISOString()} ${l.lv.toUpperCase()} [${l.w}] ${l.x}`).join('\n');
 }
-function launchTest(){if(!devOn||V||G)return showError('Выйдите из текущей комнаты');const n=Number($('#testCount').value);testWord=$('#testMode').value==='fixed'?$('#testWord').value.trim():'';if($('#testMode').value==='fixed'&&!testWord)return showError('Введите слово');if(!Number.isInteger(n)||n<3||n>12)return;testRoom=true;myName=myName||'Разработчик';newGame('TEST');G.testRound=$('#testRound').value;for(let i=1;i<n;i++)G.players.push({id:i,name:'Бот '+i,on:true,link:{send(){}}});G.nid=n;sync();devClose()}
+function launchTest(){if(!devOn||V||G)return showError('Выйдите из текущей комнаты');const n=Number($('#testCount').value);testWord=$('#testMode').value==='fixed'?$('#testWord').value.trim():'';if($('#testMode').value==='fixed'&&!testWord)return showError('Введите слово');if(!Number.isInteger(n)||n<3||n>12)return;testRoom=true;myName=myName||'Разработчик';newGame('TEST');G.testRound=$('#testRound').value;for(let i=1;i<n;i++){const id=engine({op:'room_join',name:'Бот '+i}).id;G.links.set(id,{send(){}})}sync();devClose()}
 function scheduleBots(){clearTimeout(testTimer);if(!testRoom||!G)return;testTimer=setTimeout(()=>{if(!testRoom||!G)return;if(G.phase==='play'&&cur()!==0)act(cur(),{t:'skip'});else if(G.phase==='vote'){const b=G.players.find(p=>p.id&&p.in&&!(p.id in G.votes));if(b)act(b.id,{t:'vote',id:rnd(G.players.filter(p=>p.in&&p.id!==b.id)).id})}else if(G.phase==='guess'&&G.guesser!==0)act(G.guesser,{t:'guess',text:'тестовый ответ'});},650)}
 function devOpen(v){if(!devOn)return;
   devView=v;devLive=null;

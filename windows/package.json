@@ -29,7 +29,12 @@
         "nsis",
         "portable"
       ],
-      "artifactName": "Imposter-${target}.${ext}"
+      "nsis": {
+    "artifactName": "Imposter-Windows-Setup.${ext}"
+},
+"portable": {
+    "artifactName": "Imposter-Windows-Portable.${ext}"
+}
     }
   }
 }

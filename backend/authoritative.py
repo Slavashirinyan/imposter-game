@@ -31,15 +31,29 @@ class Room:
     def view(self,token):
         i=self.identity(token); p=self.players[i]; end=self.phase=='end'; active=p['in']; imp=active and i in self.imps
         v=deepcopy(dict(code=self.code,phase=self.phase,you=i,in_=active,imp=imp,word=self.word if end or (active and not imp) else '',cat=self.cat if end or (active and (not imp or self.hint or self.all)) else '',players=list(self.players.values()),turn=self.current(),log=self.log[-40:],chat=self.chat[-60:],voted=list(self.votes),guesser=self.guesser,result=self.result,imps=sorted(self.imps) if end else [],isHost=i==self.host))
-        v['in']=v.pop('in_'); return v
-    def action(self,token,m):
+        v['in']=v.pop('in_')
+        v['clue'] = getattr(self,'clue','') if imp and (self.hint or self.all) else ''
+        v['dictionaryRev'] = getattr(self,'dictionary_rev','base')
+        return v
+    def action(self,token,m, *, dictionary=None, revision="base"):
         i=self.identity(token); p=self.players[i]; boss=i==self.host
         if not p['on'] or not isinstance(m,dict): raise Rejected('action')
         t=m.get('t'); ph=self.phase
         if t=='start' and boss and ph=='lobby':
-            ids=[j for j,q in self.players.items() if q['on']]; words=load_words(); cat=m.get('cat','*'); n=m.get('n',1); hint=m.get('hint',True)
+            ids = [j for j, player in self.players.items() if player['on']]
+            words = dictionary if dictionary is not None else load_words()
+            cat, n, hint = m.get('cat','*'), m.get('n',1), m.get('hint',True)
             if len(ids)<3 or not isinstance(cat,str) or (cat!='*' and cat not in words) or type(n)!=int or n not in (1,2) or type(hint)!=bool: raise Rejected('settings')
-            r=secrets.SystemRandom(); self.cat=r.choice(list(words)) if cat=='*' else cat; self.word=r.choice(words[self.cat]); self.all=r.randrange(100)<12; self.imps=set(ids if self.all else r.sample(ids,min(n,(len(ids)-1)//2))); self.order=ids[:]; r.shuffle(self.order)
+            r = secrets.SystemRandom()
+            self.cat = r.choice(list(words)) if cat == '*' else cat
+            entry = r.choice(words[self.cat])
+            self.word = entry if isinstance(entry, str) else entry['word']
+            self.clue = '' if isinstance(entry, str) else entry['hint']
+            self.dictionary_rev = revision
+            self.all = r.randrange(100) < 12
+            self.imps = set(ids if self.all else r.sample(ids, min(n,(len(ids)-1)//2)))
+            self.order = ids[:]
+            r.shuffle(self.order)
             if self.test:
                 if m.get('fixed'): self.word=str(m['fixed'])[:100]
                 if m.get('mode') in ('all','normal'):

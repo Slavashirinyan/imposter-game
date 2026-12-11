@@ -33,8 +33,9 @@ class MainActivity : Activity() {
             webChromeClient = WebChromeClient()
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-                    if (request.url.scheme == "https" && request.url.host == "appassets.androidplatform.net" && request.url.path == "/index.html") {
-                        return WebResourceResponse("text/html", "UTF-8", assets.open("index.html"))
+                    if (request.url.scheme == "https" && request.url.host == "appassets.androidplatform.net" && request.url.path in listOf("/index.html", "/dictionary.js")) {
+                        val script = request.url.path == "/dictionary.js"
+                        return WebResourceResponse(if (script) "application/javascript" else "text/html", "UTF-8", assets.open(if (script) "dictionary.js" else "index.html"))
                     }
                     return super.shouldInterceptRequest(view, request)
                 }

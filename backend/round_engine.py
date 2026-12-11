@@ -1,7 +1,16 @@
 import json, secrets, sys
+from base_dictionary import WORDS as BASE_WORDS
 R = secrets.SystemRandom()
 from pathlib import Path
 CATEGORIES = ['Еда', 'Животные', 'Места', 'Предметы', 'Профессии', 'Спорт']
+def valid_entry(entry):
+    def valid_text(value):
+        return isinstance(value, str) and bool(value.strip()) and len(value) <= 100
+    if isinstance(entry, str):
+        return valid_text(entry)
+    return (isinstance(entry, dict) and set(entry) == {"word", "hint"}
+            and valid_text(entry["word"]) and valid_text(entry["hint"]))
+
 def load_words():
     bundled = Path(__file__).resolve().with_name('dictionary.json')
     candidates = [Path(sys.executable).resolve().with_name('dictionary.json'), bundled] if getattr(sys, 'frozen', False) else [bundled]
@@ -10,10 +19,10 @@ def load_words():
             if path.stat().st_size > 2_000_000: continue
             data = json.loads(path.read_text(encoding='utf-8'))
             if set(data) != set(CATEGORIES): continue
-            if any(not isinstance(v,list) or not v or len(v)>10000 or any(not isinstance(w,str) or not w.strip() or len(w)>100 for w in v) for v in data.values()): continue
+            if any(not isinstance(v,list) or not v or len(v)>10000 or any(not valid_entry(w) for w in v) for v in data.values()): continue
             return data
         except (OSError, ValueError, TypeError): pass
-    raise ValueError('No valid dictionary')
+    return BASE_WORDS
 state = {}
 local_room = None
 local_tokens = {}
@@ -34,7 +43,8 @@ def local_dispatch(q):
             del local_room.players[i]; del local_room.tokens[local_tokens.pop(i)]
         return {}
     if op=='room_action':
-        local_room.action(local_tokens[q['id']],q['message'])
+        pack = q.get('dictionary') if q['id'] == local_room.host and q['message'].get('t') == 'start' else None
+        local_room.action(local_tokens[q['id']],q['message'], dictionary=(pack['words'] or BASE_WORDS) if pack else None, revision=pack['rev'] if pack else 'base')
         if local_room.phase=='lobby':
             for i in list(local_room.players):
                 if not local_room.players[i]['on'] and i!=0:
@@ -56,7 +66,8 @@ def dispatch(q):
         WORDS=load_words()
         ids=q['ids']; assert 3<=len(ids)<=12 and len(set(ids))==len(ids)
         cat=R.choice(list(WORDS)) if q['cat']=='*' else q['cat']
-        word=q.get('fixed') or R.choice(WORDS[cat]); mode=q.get('mode')
+        entry=q.get('fixed') or R.choice(WORDS[cat]); mode=q.get('mode')
+        word=entry if isinstance(entry,str) else entry['word']
         all_imps=mode=='all' or (mode!='normal' and R.randrange(100)<12)
         imps=ids[:] if all_imps else R.sample(ids,min(max(1,int(q['n'])),(len(ids)-1)//2))
         order=ids[:]; R.shuffle(order)
@@ -74,5 +85,7 @@ def request(raw):
     try: return json.dumps({'ok':True,'data':dispatch(json.loads(raw))},ensure_ascii=False)
     except Exception: return json.dumps({'ok':False,'error':'Round engine rejected request'})
 if __name__=='__main__':
+    sys.stdin.reconfigure(encoding='utf-8')
+    sys.stdout.reconfigure(encoding='utf-8')
     for line in sys.stdin:
         print(request(line),flush=True)

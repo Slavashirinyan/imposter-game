@@ -1,11 +1,25 @@
 import json, secrets, sys
 R = secrets.SystemRandom()
-WORDS = {'Еда': ['пицца', 'суши', 'борщ', 'шоколад', 'арбуз', 'пельмени', 'мороженое', 'шаурма', 'блины', 'попкорн', 'сыр', 'манты'], 'Животные': ['пингвин', 'жираф', 'акула', 'ёжик', 'кенгуру', 'сова', 'крокодил', 'панда', 'верблюд', 'дельфин', 'хомяк', 'лев'], 'Места': ['школа', 'аэропорт', 'пляж', 'больница', 'кинотеатр', 'зоопарк', 'библиотека', 'спортзал', 'музей', 'метро', 'цирк', 'базар'], 'Предметы': ['зонт', 'холодильник', 'наушники', 'гитара', 'зеркало', 'рюкзак', 'будильник', 'ножницы', 'телескоп', 'свеча', 'пылесос', 'ковёр'], 'Профессии': ['пожарный', 'космонавт', 'повар', 'стоматолог', 'пилот', 'учитель', 'детектив', 'фермер', 'фокусник', 'блогер', 'таксист', 'судья'], 'Спорт': ['футбол', 'бокс', 'шахматы', 'сёрфинг', 'хоккей', 'теннис', 'бильярд', 'лыжи', 'плавание', 'боулинг', 'борьба', 'бег']}
+from pathlib import Path
+CATEGORIES = ['Еда', 'Животные', 'Места', 'Предметы', 'Профессии', 'Спорт']
+def load_words():
+    bundled = Path(__file__).resolve().with_name('dictionary.json')
+    candidates = [Path(sys.executable).resolve().with_name('dictionary.json'), bundled] if getattr(sys, 'frozen', False) else [bundled]
+    for path in candidates:
+        try:
+            if path.stat().st_size > 2_000_000: continue
+            data = json.loads(path.read_text(encoding='utf-8'))
+            if set(data) != set(CATEGORIES): continue
+            if any(not isinstance(v,list) or not v or len(v)>10000 or any(not isinstance(w,str) or not w.strip() or len(w)>100 for w in v) for v in data.values()): continue
+            return data
+        except (OSError, ValueError, TypeError): pass
+    raise ValueError('No valid dictionary')
 state = {}
 def dispatch(q):
     global state
     op=q['op']
     if op=='start':
+        WORDS=load_words()
         ids=q['ids']; assert 3<=len(ids)<=12 and len(set(ids))==len(ids)
         cat=R.choice(list(WORDS)) if q['cat']=='*' else q['cat']
         word=q.get('fixed') or R.choice(WORDS[cat]); mode=q.get('mode')

@@ -26,6 +26,10 @@
       {
         "from": "../backend/round-engine.exe",
         "to": "backend/round-engine.exe"
+      },
+      {
+        "from": "../backend/dictionary.json",
+        "to": "backend/dictionary.json"
       }
     ],
     "win": {

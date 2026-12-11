@@ -88,6 +88,7 @@ html{font-size:var(--font,16px)}body{font-size:1rem;background:radial-gradient(e
 
 /* Native viewport and keyboard-safe chat */
 *{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}
+#chat{inset:auto;left:var(--chat-x,0px);top:var(--chat-y,0px);width:var(--chat-w,100%);height:var(--chat-h,100%)}
 #chat>div{height:75%;max-height:100%;min-height:0;overflow:hidden}
 #clist{min-height:0;flex:1 1 0;overflow-y:auto}
 .ch,.cin{flex:0 0 auto}.cin input{min-width:0;flex:1 1 0}.cin button{flex-shrink:0}
@@ -345,20 +346,28 @@ function setTheme(k){
 document.documentElement.dataset.t=theme;mq.addEventListener?.('change',paintBar);paintBar();
 /* ---------- чат комнаты (лобби и игра, локалка и онлайн); живёт отдельно от экрана игры ---------- */
 let chatOpen=false,chatK=0,seenK=0;
-let chatViewportBase=window.innerHeight;
+let chatViewportBase=0;
 function updateChatViewport(){
-  const h=window.innerHeight;
-  if(document.activeElement!==$('#cmsg')) chatViewportBase=h;
-  document.documentElement.classList.toggle('keyboard-open',document.activeElement===$('#cmsg') && chatViewportBase-h>100);
-  if(chatOpen){const l=$('#clist');l.scrollTop=l.scrollHeight;}
+  const v=window.visualViewport, h=Math.min(window.innerHeight,v?.height||window.innerHeight), root=document.documentElement;
+  const focused=document.activeElement===$('#cmsg');
+  if(!focused) chatViewportBase=Math.max(chatViewportBase,h);
+  root.style.setProperty('--chat-h',h+'px');
+  root.style.setProperty('--chat-w',(v?.width||window.innerWidth)+'px');
+  root.style.setProperty('--chat-x',(v?.offsetLeft||0)+'px');
+  root.style.setProperty('--chat-y',(v?.offsetTop||0)+'px');
+  root.classList.toggle('keyboard-open',focused && (chatViewportBase-h>60 || /Android/i.test(navigator.userAgent)));
+  if(chatOpen) requestAnimationFrame(()=>{const l=$('#clist');l.scrollTop=l.scrollHeight;});
 }
 window.addEventListener('resize',updateChatViewport);
-$('#cmsg').addEventListener('focus',()=>{chatViewportBase=window.innerHeight;});
-$('#cmsg').addEventListener('blur',()=>document.documentElement.classList.remove('keyboard-open'));
+window.visualViewport?.addEventListener('resize',updateChatViewport);
+window.visualViewport?.addEventListener('scroll',updateChatViewport);
+$('#cmsg').addEventListener('focus',()=>{chatViewportBase=window.innerHeight;updateChatViewport();});
+$('#cmsg').addEventListener('blur',updateChatViewport);
+updateChatViewport();
 
 function chatToggle(o){
   if(!o)$('#cmsg').blur();
-  chatOpen=o;$('#chat').classList.toggle('open',o);
+  chatOpen=o;$('#chat').classList.toggle('open',o);updateChatViewport();
   if(o){const l=$('#clist');requestAnimationFrame(()=>l.scrollTop=l.scrollHeight)}
   chatSync();
 }

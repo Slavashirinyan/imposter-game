@@ -53,6 +53,7 @@ class MainActivity : Activity() {
             root.setOnApplyWindowInsetsListener { _, insets ->
                 val safe = insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout() or android.view.WindowInsets.Type.ime())
                 root.setPadding(safe.left, safe.top, safe.right, safe.bottom)
+                web.requestLayout()
                 android.view.WindowInsets.CONSUMED
             }
         } else {

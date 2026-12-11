@@ -1,22 +1,22 @@
-# 🎉 Who is the Impostor? | Official Beta v1
+# Who is the Impostor? · Beta v2
 
-**v0.2.0-beta.1 · Android + Windows**
-<sub>🔐 Beta v1.1: Word selection and role assignment moved to a local Python backend. Protection against an untrusted online host is still pending.</sub>
+**v0.2.1-beta.2 · Android and Windows** · [Русская версия](docs/README_RU.md)
 
-Goodbye Alpha, hello Beta! Online multiplayer returns via Cloudflare Workers and WebSocket. Create an online room, share its four-digit code and play across different networks. Offline LAN remains available independently.
+A word game for 3–12 players. Most players see the same secret word. The impostor has to blend in while everyone takes turns giving clues, then the group votes. In 12% of rounds, everyone is an impostor and receives the same hint.
 
-## What's new
-- Online room creation and joining by code; reconnect attempts.
-- Shared Android and Windows game core, Liquid Glass theme selector, SVG icons.
-- Secret all-impostors round (12% chance).
-- Screenshot protection and previous Android UI fixes retained.
+## Play with friends
 
-## Download and test
-[GitHub Releases](https://github.com/Slavashirinyan/imposter-game/releases) (assets appear after successful builds and publication).
-Android: install APK. Windows: Setup or Portable EXE. For LAN, use the same network; for online, use the room code. Minimum three players.
+- **LAN:** Connect the devices to the same Wi-Fi network or hotspot. One player hosts and accepts the others into the room. LAN works without internet access.
+- **Online:** With the Beta v2 server available, create a room and share its four-digit code. Friends can join from another network using the code and a nickname.
 
-This is a beta: live WebSocket integration, reconnect behavior and cross-platform builds still require verification. Do not assume reconnect preserves an active round. Android debug builds are not production-signed.
+## What's new in Beta v2
 
-[Русская версия](docs/README_RU.md) · [Roadmap](docs/ROADMAP.md)
+The online server assigns roles, checks votes and runs the timers. Each player receives a personal view of the round, including the host. If the connection drops, the game tries to restore the same player and role. The room waits up to two minutes for a disconnected host.
 
-Contact: [@awukr](https://t.me/awukr), [@fexoz](https://t.me/fexoz)
+On startup, the game checks GitHub for new words and hints. Offline play uses a saved dictionary or the bundled word list. Updates take effect between rounds. Android and Windows share the game interface, including theme selection and screen-capture protection for an open role card.
+
+## Downloads
+
+Choose the APK on Android, or the Setup or Portable EXE on Windows. Published builds are listed in [GitHub Releases](https://github.com/Slavashirinyan/imposter-game/releases).
+
+[Roadmap](docs/ROADMAP.md) · [Dictionary guide (Russian)](docs/DICTIONARY.md) · [@awukr](https://t.me/awukr) · [@fexoz](https://t.me/fexoz)

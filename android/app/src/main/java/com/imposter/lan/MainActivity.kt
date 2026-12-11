@@ -42,13 +42,54 @@ class MainActivity : Activity() {
             }
             addJavascriptInterface(Bridge(), "NativeLAN")
         }
+        if (android.os.Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false)
+        web.setOnApplyWindowInsetsListener { v, insets ->
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
+                v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            }
+            insets
+        }
         setContentView(web)
+        web.requestApplyInsets()
         web.loadUrl("file:///android_asset/index.html")
     }
     private fun write(s: Socket, msg: String) { synchronized(s) { s.getOutputStream().apply { write((msg+"\n").toByteArray(Charsets.UTF_8)); flush() } } }
     private fun read(s: Socket, id: String, input: BufferedReader) {
         try { while(active) { val line = input.readLine() ?: break; emit("message",line,id) } }
         finally { peers.remove(id,s); pending.entries.removeIf { it.value == id }; runCatching { s.close() }; emit("closed","",id) }
+    }
+    private fun discoverHost(): InetAddress {
+        val interfaces = NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp && !it.isLoopback }
+        val addresses = interfaces.flatMap { it.interfaceAddresses }.filter { it.address is Inet4Address && it.broadcast != null }
+        val executor = Executors.newFixedThreadPool(maxOf(1, addresses.size))
+        val sockets = java.util.concurrent.CopyOnWriteArrayList<DatagramSocket>()
+        val result = java.util.concurrent.ExecutorCompletionService<InetAddress?>(executor)
+        try {
+            for (a in addresses) result.submit(java.util.concurrent.Callable<InetAddress?> {
+                try {
+                    DatagramSocket(InetSocketAddress(a.address, 0)).use { d ->
+                        sockets.add(d); d.broadcast = true; d.soTimeout = 700
+                        val b = "IMPOSTER_DISCOVER".toByteArray()
+                        repeat(8) {
+                            for (target in listOf(a.broadcast, InetAddress.getByName("255.255.255.255"))) {
+                                runCatching { d.send(DatagramPacket(b,b.size,target,37841)) }
+                            }
+                            try {
+                                val packet = DatagramPacket(ByteArray(128),128); d.receive(packet)
+                                if (String(packet.data,0,packet.length) == "IMPOSTER_HOST") return@Callable packet.address
+                            } catch (_: SocketTimeoutException) {}
+                        }
+                    }
+                } catch (_: Exception) {}
+                null
+            })
+            repeat(addresses.size) {
+                val found = result.poll(7, java.util.concurrent.TimeUnit.SECONDS)?.get()
+                if (found != null) return found
+            }
+            throw IOException("UDP: хост не найден. Интерфейсы: " + addresses.joinToString { it.address.hostAddress ?: "?" } + ". Попробуйте IP хоста.")
+        } finally { sockets.forEach { it.close() }; executor.shutdownNow() }
     }
     inner class Bridge {
         @JavascriptInterface fun stop() { runCatching { server?.close() }; runCatching { udp?.close() }; peers.values.forEach { runCatching { it.close() } }; peers.clear(); pending.clear() }
@@ -84,18 +125,10 @@ class MainActivity : Activity() {
                 } }
             } catch(e:Exception) { emit("error",e.message?:"Ошибка сервера"); runCatching { server?.close() }; runCatching { udp?.close() } }
         } }
-        @JavascriptInterface fun join() { pool.execute {
+        @JavascriptInterface fun join() = joinAddress("")
+        @JavascriptInterface fun joinAddress(manual: String) { pool.execute {
             try {
-                val address = DatagramSocket().use { d ->
-                    d.broadcast=true; d.soTimeout=5000
-                    val b="IMPOSTER_DISCOVER".toByteArray()
-                    val targets=mutableSetOf(InetAddress.getByName("255.255.255.255"))
-                    NetworkInterface.getNetworkInterfaces().toList().forEach { n -> n.interfaceAddresses.forEach { a -> a.broadcast?.let { targets.add(it) } } }
-                    targets.forEach { runCatching { d.send(DatagramPacket(b,b.size,it,37841)) } }
-                    val p=DatagramPacket(ByteArray(128),128); d.receive(p)
-                    if(String(p.data,0,p.length)!="IMPOSTER_HOST") throw IOException("Хост не найден")
-                    p.address
-                }
+                val address = if (manual.isNotBlank()) InetAddress.getByName(manual) else discoverHost()
                 val s=Socket(); s.connect(InetSocketAddress(address,37842),5000); peers["host"]=s
                 s.soTimeout=120000; val input=s.getInputStream().bufferedReader(Charsets.UTF_8)
                 write(s,"HELLO"); val code=input.readLine() ?: throw IOException("Нет ответа")

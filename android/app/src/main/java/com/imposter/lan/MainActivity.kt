@@ -42,16 +42,24 @@ class MainActivity : Activity() {
             }
             addJavascriptInterface(Bridge(), "NativeLAN")
         }
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         if (android.os.Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false)
-        web.setOnApplyWindowInsetsListener { v, insets ->
-            if (android.os.Build.VERSION.SDK_INT >= 30) {
-                val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
-                v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+        web.isVerticalScrollBarEnabled = false
+        web.isHorizontalScrollBarEnabled = false
+        val root = android.widget.FrameLayout(this)
+        root.setBackgroundColor(android.graphics.Color.rgb(29, 21, 48))
+        root.addView(web, android.widget.FrameLayout.LayoutParams(-1, -1))
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            root.setOnApplyWindowInsetsListener { _, insets ->
+                val safe = insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout() or android.view.WindowInsets.Type.ime())
+                root.setPadding(safe.left, safe.top, safe.right, safe.bottom)
+                android.view.WindowInsets.CONSUMED
             }
-            insets
+        } else {
+            root.fitsSystemWindows = true
         }
-        setContentView(web)
-        web.requestApplyInsets()
+        setContentView(root)
+        root.requestApplyInsets()
         web.loadUrl("file:///android_asset/index.html")
     }
     private fun write(s: Socket, msg: String) { synchronized(s) { s.getOutputStream().apply { write((msg+"\n").toByteArray(Charsets.UTF_8)); flush() } } }

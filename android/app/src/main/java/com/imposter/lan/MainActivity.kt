@@ -32,6 +32,12 @@ class MainActivity : Activity() {
             settings.domStorageEnabled = true
             webChromeClient = WebChromeClient()
             webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                    if (request.url.scheme == "https" && request.url.host == "appassets.androidplatform.net" && request.url.path == "/index.html") {
+                        return WebResourceResponse("text/html", "UTF-8", assets.open("index.html"))
+                    }
+                    return super.shouldInterceptRequest(view, request)
+                }
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     val uri = request.url
                     if (uri.scheme == "https" && uri.host in listOf("github.com", "t.me")) {
@@ -61,7 +67,7 @@ class MainActivity : Activity() {
         }
         setContentView(root)
         root.requestApplyInsets()
-        web.loadUrl("file:///android_asset/index.html")
+        web.loadUrl("https://appassets.androidplatform.net/index.html")
     }
     private fun write(s: Socket, msg: String) { synchronized(s) { s.getOutputStream().apply { write((msg+"\n").toByteArray(Charsets.UTF_8)); flush() } } }
     private fun read(s: Socket, id: String, input: BufferedReader) {

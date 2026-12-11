@@ -181,7 +181,7 @@ function hostLink(L){
   L.onmsg=m=>{
     if(m.t==='join'&&id===null){
       const name=String(m.name).slice(0,16);
-      let p=G.players.find(q=>!q.on&&q.name===name);
+      let p=online?null:G.players.find(q=>!q.on&&q.name===name);
       if(!p){p={id:G.nid++,name};G.players.push(p)}
       p.on=true;p.link=L;id=p.id;dlog('info','игрок подключился:',name);sync();
     }else if(id!==null){if(m.t==='logs')devGot(id,m.e);else act(id,m)}
@@ -258,7 +258,7 @@ function showAnimated(e){clearTimeout(e.closeTimer);e.classList.remove('closing'
 function hideAnimated(e,done){if(e.hidden||e.classList.contains('closing'))return;e.classList.add('closing');e.closeTimer=setTimeout(()=>{e.hidden=true;e.classList.remove('closing');done?.()},matchMedia('(prefers-reduced-motion: reduce)').matches?0:240)}
 function closeOv(){hideAnimated(ov,()=>ov.innerHTML='')}
 let leaving=false,testRoom=false,testWord='',testTimer;
-function leaveRoom(){leaving=true;clearTimeout(testTimer);testRoom=false;testWord='';V=G=host=null;isHost=shown=false;for(const k of Object.keys(links))delete links[k];NativeLAN.stop?.();closeOv();chatToggle(false);render();}
+function leaveRoom(){leaving=true;stopOnline();clearTimeout(testTimer);testRoom=false;testWord='';V=G=host=null;isHost=shown=false;for(const k of Object.keys(links))delete links[k];NativeLAN.stop?.();closeOv();chatToggle(false);render();}
 function beginNetwork(){leaving=false;}
 
 function modal(html){showAnimated(ov);ov.innerHTML='<div class="box">'+html+'</div>'}
@@ -270,7 +270,7 @@ function addPlayer(){modal('<h2>Добавить игрока</h2><input id="pin
 function acceptPlayer(){const c=$('#pin').value.trim();if(!/^\d{4}$/.test(c))return showError('Введите 4 цифры');NativeLAN.accept(c)}
 function link(id){return links[id]={send:m=>NativeLAN.send(id,JSON.stringify(m))}}
 window.addEventListener('message',e=>{if(e.source===window&&e.data?.type==='lan-event')window.lanEvent(...e.data.args)});
-window.lanEvent=(event,value,id)=>{if(leaving||testRoom)return;
+window.lanEvent=(event,value,id)=>{if(leaving||testRoom||online)return;
  if(event==='hostStarted'){closeOv();newGame('')}
  else if(event==='code')modal('<h2>Ваш код</h2><div class="code">'+esc(value)+'</div><p>Покажите код хосту. Ожидаем подтверждения (до 2 минут).</p><button class="alt" onclick="leaveRoom()">Назад</button>')
  else if(event==='hostPeer'){hostLink(link(id));closeOv()}
@@ -280,16 +280,32 @@ window.lanEvent=(event,value,id)=>{if(leaving||testRoom)return;
  else if(event==='error'){closeOv();showError(value)}
 };
 
+
+const ONLINE_BASE='https://imposter-server.imposter-64a7ce48.workers.dev';
+let online=null;
+function stopOnline(){const o=online;online=null;if(!o)return;clearTimeout(o.retry);clearTimeout(o.deadline);clearInterval(o.heartbeat);o.abort?.abort();o.ws?.close();}
+function onlineFail(o,msg){if(online!==o)return;leaveRoom();showError(msg)}
+function onlineSend(o,to,payload){if(online!==o||!o.connected||o.ws?.readyState!==1)return;const raw=JSON.stringify(payload);if(new TextEncoder().encode(raw).length<=3500){o.ws.send(JSON.stringify({type:'relay',...(to?{to}:{}),payload}));return;}const bytes=new TextEncoder().encode(raw);const key=String(++o.seq);for(let i=0;i<bytes.length;i+=1800){const part=bytes.slice(i,i+1800);o.ws.send(JSON.stringify({type:'relay',...(to?{to}:{}),payload:{t:'_chunk',key,i:i/1800,n:Math.ceil(bytes.length/1800),data:btoa(String.fromCharCode(...part))}}));}}
+function onlinePayload(o,m){const p=m.payload;if(p?.t!=='_chunk')return p;if(!Number.isInteger(p.n)||p.n<1||p.n>80||!Number.isInteger(p.i)||p.i<0||p.i>=p.n||typeof p.data!=='string'||p.data.length>2500)return;const k=m.from+':'+p.key;let a=o.parts.get(k);if(!a){if(o.parts.size>=64)o.parts.clear();a={parts:Array(p.n).fill(null),time:Date.now()};o.parts.set(k,a)}if(a.parts.length!==p.n)return;a.parts[p.i]=p.data;if(a.parts.every(x=>x!==null)){o.parts.delete(k);try{return JSON.parse(new TextDecoder().decode(Uint8Array.from(a.parts.map(x=>atob(x)).join(''),c=>c.charCodeAt(0))))}catch{}}}
+function onlinePeer(o,id){if(!o.peers.has(id)){const L={send:m=>onlineSend(o,id,m)};o.peers.set(id,L);hostLink(L)}return o.peers.get(id)}
+function openOnline(o){if(online!==o)return;const u=new URL(ONLINE_BASE.replace('https:','wss:')+'/ws');u.searchParams.set('code',o.code);u.searchParams.set('name',o.name);if(o.token)u.searchParams.set('token',o.token);const ws=o.ws=new WebSocket(u);o.connected=false;clearTimeout(o.deadline);o.deadline=setTimeout(()=>ws.close(),12000);
+ws.onmessage=e=>{if(online!==o||o.ws!==ws)return;try{const m=JSON.parse(e.data);if(m.type==='welcome'){if(Boolean(m.isHost)!==o.boss)return onlineFail(o,'Не удалось подтвердить роль хоста');clearTimeout(o.deadline);o.connected=true;o.retryCount=0;clearInterval(o.heartbeat);o.heartbeat=setInterval(()=>{if(ws.readyState===1)ws.send(JSON.stringify({type:'ping'}));for(const [k,a] of o.parts)if(Date.now()-a.time>30000)o.parts.delete(k)},25000);closeOv();if(o.boss){if(!G)newGame(o.code);else sync();}else{if(!host)client({send:m=>onlineSend(o,null,m)});else onlineSend(o,null,{t:'join',name:o.name});}return;}if(m.type==='relay'){const p=onlinePayload(o,m);if(!p)return;if(o.boss){if(p.t==='join')p.name=m.fromName;onlinePeer(o,m.from).onmsg(p)}else host?.onmsg?.(p);}else if(m.type==='player_left'&&o.boss){o.peers.get(m.playerId)?.onclose?.();o.peers.delete(m.playerId)}else if(m.type==='player_joined'&&!o.boss&&m.player?.isHost){onlineSend(o,null,{t:'join',name:o.name});}else if(m.type==='host_disconnected'){toast('Хост потерял связь. Ожидаем переподключения…')}else if(m.type==='room_closed'||m.type==='kicked'){onlineFail(o,'Онлайн-комната закрыта')}else if(m.type==='error'){showError('Ошибка онлайн-сервера: '+String(m.code||'unknown'))}}catch{showError('Ошибка обработки онлайн-сообщения')}};
+ws.onclose=()=>{if(online!==o||o.ws!==ws)return;clearTimeout(o.deadline);clearInterval(o.heartbeat);o.connected=false;o.parts.clear();if(++o.retryCount>8)return onlineFail(o,'Не удалось восстановить онлайн-соединение');toast('Восстанавливаем онлайн-соединение…');o.retry=setTimeout(()=>openOnline(o),Math.min(15000,1000*2**(o.retryCount-1)));};ws.onerror=()=>{};}
+function onlineSession(boss){beginNetwork();stopOnline();return online={boss,name:myName,peers:new Map(),parts:new Map(),seq:0,retryCount:0,connected:false}}
+async function createOnline(){if(!ready())return;const o=onlineSession(true);modal('<h2>Создание онлайн-комнаты…</h2><button class="alt" onclick="leaveRoom()">Назад</button>');o.abort=new AbortController();const timer=setTimeout(()=>o.abort.abort(),15000);try{const r=await fetch(ONLINE_BASE+'/api/rooms',{method:'POST',signal:o.abort.signal});const b=await r.json();if(online!==o)return;if(!r.ok||!b.hostToken||!/^\d{4}$/.test(b.code))throw Error();o.code=b.code;o.token=b.hostToken;openOnline(o)}catch{onlineFail(o,'Не удалось создать онлайн-комнату')}finally{clearTimeout(timer)}}
+function joinOnline(){if(!ready())return;modal('<h2>Онлайн-комната</h2><input id="onlineCode" inputmode="numeric" maxlength="4" placeholder="Код комнаты"><button onclick="connectOnline()">Подключиться</button><button class="alt" onclick="leaveRoom()">Назад</button>')}
+function connectOnline(){const code=$('#onlineCode').value.trim();if(!/^[1-9]\d{3}$/.test(code))return showError('Введите четырёхзначный код');const o=onlineSession(false);o.code=code;modal('<h2>Подключение к онлайн-комнате…</h2><button class="alt" onclick="leaveRoom()">Назад</button>');openOnline(o)}
+
 /* ---------- экраны ---------- */
 const btn=(t,js,cls='')=>`<button class="${cls}" onclick="${js}">${t}</button>`;
 const menu=()=>`<div class="hero"><div class="logo">🕵️</div><h1>Кто импостер?</h1><p class="mut">Все знают секретное слово, кроме импостера.</p></div>
 <div class="box"><input id="name" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="Ваше имя"></div>
 <div class="box"><h2>📶 Локальная игра</h2>${btn('Создать игру','createLan()')}${btn('Подключиться','joinLan()','alt')}${btn('Подключиться по IP','joinManual()','alt')}</div>
-<h2 class="mut c">Оформление</h2>${themeBar()}`;
+<div class="box"><h2>🌐 Онлайн</h2>${btn('Создать онлайн-комнату','createOnline()')}${btn('Войти по коду','joinOnline()','alt')}</div><h2 class="mut c">Оформление</h2>${themeBar()}`;
 function say(id,t){const e=$('#'+id),text=e.value.trim();if(!text)return;e.value='';send({t,text})}
 function page(v){
   const nm=id=>esc(v.players.find(p=>p.id===id)?.name??'?');
-  const add=isHost?btn('Добавить игрока по коду','addPlayer()','alt'):'';
+  const add=isHost&&!online?btn('Добавить игрока по коду','addPlayer()','alt'):'';
   if(v.phase==='lobby'){
     let h=v.code?`<div class="box c"><p class="mut">Код комнаты</p><div class="code">${esc(v.code)}</div></div>`:'<div class="box c"><h1>📶 Локальная игра</h1></div>';
     h+=`<h2>Игроки: ${v.players.length}</h2>`+chips(v)+add;

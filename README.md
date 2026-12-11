@@ -1,19 +1,21 @@
-# Who is the Impostor?
-[Русский](docs/README_RU.md)
+# 🎉 Who is the Impostor? | Official Beta v1
 
-**Stage: Alpha — Windows integration preview (0.1.1)**
+**v0.2.0-beta.1 · Android + Windows**
 
-A local multiplayer deduction game for Android and Windows. No internet required during play. Join the same Wi-Fi network, enter a nickname and share your four-digit code with the host.
+Goodbye Alpha, hello Beta! Online multiplayer returns via Cloudflare Workers and WebSocket. Create an online room, share its four-digit code and play across different networks. Offline LAN remains available independently.
 
-## Structure
-- `shared/`: common game UI and logic
-- `android/`: native Android bridge
-- `windows/`: Electron bridge
-- `docs/`: documentation and roadmap
+## What's new
+- Online room creation and joining by code; reconnect attempts.
+- Shared Android and Windows game core, Liquid Glass theme selector, SVG icons.
+- Secret all-impostors round (12% chance) and developer test options.
+- Screenshot protection and previous Android UI fixes retained.
 
-## Builds
-Use the Android debug APK or Windows EXE workflows in GitHub Actions. Download their artifacts. Windows builds are unsigned; cross-platform testing is pending.
+## Download and test
+[GitHub Releases](https://github.com/Slavashirinyan/imposter-game/releases) (assets appear after successful builds and publication).
+Android: install APK. Windows: Setup or Portable EXE. For LAN, use the same network; for online, use the room code. Minimum three players.
 
-[Releases](../../releases) (private repository; no release published by this archive).
+This is a beta: live WebSocket integration, reconnect behavior and cross-platform builds still require verification. Do not assume reconnect preserves an active round. Android debug builds are not production-signed.
 
-[Roadmap](docs/ROADMAP.md) · Telegram: [@awukr](https://t.me/awukr), [@fexoz](https://t.me/fexoz) · [GitHub](https://github.com/Slavashirinyan)
+[Русская версия](docs/README_RU.md) · [Roadmap](docs/ROADMAP.md)
+
+Contact: [@awukr](https://t.me/awukr), [@fexoz](https://t.me/fexoz)

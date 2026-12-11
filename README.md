@@ -1,2 +1,2 @@
-# imposter-game
-my first imposter-game
+# Кто импостер? Android LAN
+Upload the contents of this archive to the root of a GitHub repository. In Actions choose Android debug APK, Run workflow. Download imposter-lan-debug-apk from Artifacts and extract app-debug.apk. Install on two or more Android devices on the same Wi-Fi/hotspot. Host creates game, client joins, host enters client's code. No internet is required during play. Build and device testing have not been performed in this environment. UDP discovery may fail on networks with client isolation. Desktop is deferred.

@@ -1,9 +1,6 @@
-
 {
   "name": "imposter-game",
   "version": "0.1.1",
-  "description": "Cross-platform LAN multiplayer deduction game",
-  "author": "Slavashirinyan",
   "main": "main.js",
   "scripts": {
     "start": "electron .",

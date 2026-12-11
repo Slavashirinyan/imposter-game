@@ -51,6 +51,8 @@ class MainActivity : Activity() {
         finally { peers.remove(id,s); pending.entries.removeIf { it.value == id }; runCatching { s.close() }; emit("closed","",id) }
     }
     inner class Bridge {
+        @JavascriptInterface fun stop() { runCatching { server?.close() }; runCatching { udp?.close() }; peers.values.forEach { runCatching { it.close() } }; peers.clear(); pending.clear() }
+
         @JavascriptInterface fun secure(on: Boolean) { runOnUiThread { if(on) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) } }
         @JavascriptInterface fun copyLog(text: String): Boolean {
             return runCatching {

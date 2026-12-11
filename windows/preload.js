@@ -1,5 +1,5 @@
 const {contextBridge,ipcRenderer}=require('electron');
 contextBridge.exposeInMainWorld('NativeLAN',{
- startHost:()=>ipcRenderer.send('lan','host'),join:()=>ipcRenderer.send('lan','join'),accept:c=>ipcRenderer.send('lan','accept',c),send:(id,m)=>ipcRenderer.send('lan','send',id,m),secure:v=>ipcRenderer.sendSync('secure',v),cpu:()=>ipcRenderer.sendSync('cpu'),copyLog:t=>ipcRenderer.sendSync('copy',t)
+ stop:()=>ipcRenderer.send('lan','stop'),startHost:()=>ipcRenderer.send('lan','host'),join:()=>ipcRenderer.send('lan','join'),accept:c=>ipcRenderer.send('lan','accept',c),send:(id,m)=>ipcRenderer.send('lan','send',id,m),secure:v=>ipcRenderer.sendSync('secure',v),cpu:()=>ipcRenderer.sendSync('cpu'),copyLog:t=>ipcRenderer.sendSync('copy',t)
 });
 ipcRenderer.on('lan-event',(_, ...args)=>window.postMessage({type:'lan-event',args},'*'));

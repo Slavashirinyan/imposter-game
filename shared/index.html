@@ -80,6 +80,10 @@ html{font-size:var(--font,16px)}body{font-size:1rem;background:radial-gradient(e
 .sheet{position:fixed;inset:0;display:grid;place-items:center;padding:20px;z-index:11;animation:fadeIn .2s ease}.sheet>section{width:100%;max-width:420px;max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:30px;padding:24px;box-shadow:0 24px 80px #0004;animation:pop .28s var(--e)}
 #errorSheet{z-index:20}.sheet h2{font-size:1.35rem}.errorIcon{display:grid;place-items:center;width:48px;height:48px;border-radius:16px;background:#e8364f20;color:var(--bad);font-size:1.6rem;font-weight:800;margin-bottom:14px}.sheet p{overflow-wrap:anywhere}.sheet a{color:var(--ink);text-decoration:underline;overflow-wrap:anywhere}.settingRow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.settingRow input{width:auto;accent-color:var(--acc)}#fontRange{width:100%;accent-color:var(--acc);padding:0}.noBlur #ov,.noBlur .sheet,.noBlur #chat{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(20,15,32,.72)}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+#ov,.sheet,#chat{transition:backdrop-filter .32s ease,-webkit-backdrop-filter .32s ease,background-color .32s ease,opacity .25s ease} .noBlur #ov,.noBlur .sheet,.noBlur #chat{backdrop-filter:blur(0px);-webkit-backdrop-filter:blur(0px)}
+#chat{transition:opacity .3s,visibility 0s .4s,backdrop-filter .32s,-webkit-backdrop-filter .32s,background-color .32s}#chat.open{transition:opacity .3s,visibility 0s,backdrop-filter .32s,-webkit-backdrop-filter .32s,background-color .32s}
+.closing{animation:exitFade .24s ease both!important;pointer-events:none}.closing>section,.closing>div{animation:exitPop .24s ease both!important}@keyframes exitFade{to{opacity:0;backdrop-filter:blur(0px)}}@keyframes exitPop{to{opacity:0;transform:translateY(12px) scale(.96)}}
 </style>
 </head>
 <body>
@@ -129,12 +133,12 @@ async function keepAwake(){try{wl=await navigator.wakeLock?.request('screen')}ca
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(V||G))keepAwake()});
 function toast(t){dlog('info','toast:',t);const d=$('#toast');d.textContent=t;d.hidden=false;clearTimeout(d.t);d.t=setTimeout(()=>d.hidden=true,Math.max(4500,t.length*70))}
 
-function showError(t){dlog('error',t);$('#errorMessage').textContent=String(t);$('#copyError').textContent='Скопировать лог';$('#copyStatus').textContent='';$('#manualLog').hidden=true;$('#errorSheet').hidden=false;$('#copyError').focus()}
-function closeError(){$('#errorSheet').hidden=true}
+function showError(t){dlog('error',t);$('#errorMessage').textContent=String(t);$('#copyError').textContent='Скопировать лог';$('#copyStatus').textContent='';$('#manualLog').hidden=true;showAnimated($('#errorSheet'));$('#copyError').focus()}
+function closeError(){hideAnimated($('#errorSheet'))}
 async function copyErrorLog(){const t=devText();try{if(window.NativeLAN?.copyLog){if(!NativeLAN.copyLog(t))throw Error('Clipboard unavailable')}else{await navigator.clipboard.writeText(t)}$('#copyError').textContent='Отправьте лог разработчику!';$('#copyStatus').textContent='Лог скопирован. Перед отправкой проверьте его содержимое.'}catch(e){const a=$('#manualLog');a.value=t;a.hidden=false;a.focus();a.select();$('#copyStatus').textContent='Скопируйте выделенный лог вручную.'}}
 function savePrefs(){const b=$('#blurToggle').checked,n=Number($('#fontRange').value);document.documentElement.classList.toggle('noBlur',b);document.documentElement.style.setProperty('--font',(16*n/100)+'px');$('#fontValue').textContent=n+'%';try{localStorage.setItem('noBlur',String(b));localStorage.setItem('fontScale',String(n))}catch(e){}}
-function openSettings(){$('#settingsTheme').innerHTML=themeBar();$('#settingsSheet').hidden=false;$('#blurToggle').focus()}
-function closeSettings(){$('#settingsSheet').hidden=true;$('#settingsBtn').focus()}
+function openSettings(){$('#settingsTheme').innerHTML=themeBar();showAnimated($('#settingsSheet'));$('#blurToggle').focus()}
+function closeSettings(){hideAnimated($('#settingsSheet'));$('#settingsBtn').focus()}
 function loadPrefs(){try{$('#blurToggle').checked=localStorage.getItem('noBlur')==='true';$('#fontRange').value=localStorage.getItem('fontScale')||'100'}catch(e){}savePrefs()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#errorSheet').hidden)closeError();else if(!$('#settingsSheet').hidden)closeSettings()}});
 /* ---------- логика хоста ---------- */
@@ -155,7 +159,7 @@ function view(p){
 function sync(){
   if(G.phase!==devPhase){dlog('info','фаза:',(devPhase||'—')+' → '+G.phase);devPhase=G.phase}
   for(const p of G.players){if(!p.id)V=view(p);else if(p.on)p.link.send({t:'s',v:view(p)})}
-  render();
+  render();if(testRoom)scheduleBots();
 }
 function hostLink(L){
   let id=null;
@@ -179,7 +183,7 @@ function start(){
   const ids=G.players.filter(p=>p.on).map(p=>p.id);
   if(ids.length<3)return showError('Нужно минимум 3 игрока');
   G.cat=G.sel==='*'?rnd(Object.keys(WORDS)):G.sel;
-  G.word=rnd(WORDS[G.cat]);
+  G.word=testRoom&&testWord?testWord:rnd(WORDS[G.cat]);
   G.players.forEach(p=>p.in=p.on);
   G.order=shuffle(ids);
   G.imps=shuffle([...ids]).slice(0,Math.min(G.n,(ids.length-1)>>1));
@@ -232,17 +236,23 @@ function ready(){
   return !!myName;
 }
 const links={};
-function closeOv(){ov.hidden=true;ov.innerHTML=''}
-function modal(html){ov.hidden=false;ov.innerHTML='<div class="box">'+html+'</div>'}
-function createLan(){if(ready()){modal('<h2>Создание комнаты…</h2>');NativeLAN.startHost()}}
-function joinLan(){if(ready()){modal('<h2>Поиск хоста…</h2>');NativeLAN.join()}}
+function showAnimated(e){clearTimeout(e.closeTimer);e.classList.remove('closing');e.hidden=false}
+function hideAnimated(e,done){if(e.hidden||e.classList.contains('closing'))return;e.classList.add('closing');e.closeTimer=setTimeout(()=>{e.hidden=true;e.classList.remove('closing');done?.()},matchMedia('(prefers-reduced-motion: reduce)').matches?0:240)}
+function closeOv(){hideAnimated(ov,()=>ov.innerHTML='')}
+let leaving=false,testRoom=false,testWord='',testTimer;
+function leaveRoom(){leaving=true;clearTimeout(testTimer);testRoom=false;testWord='';V=G=host=null;isHost=shown=false;for(const k of Object.keys(links))delete links[k];NativeLAN.stop?.();closeOv();chatToggle(false);render();}
+function beginNetwork(){leaving=false;}
+
+function modal(html){showAnimated(ov);ov.innerHTML='<div class="box">'+html+'</div>'}
+function createLan(){if(ready()){beginNetwork();modal('<h2>Создание комнаты…</h2><button class="alt" onclick="leaveRoom()">Назад</button>');NativeLAN.startHost()}}
+function joinLan(){if(ready()){beginNetwork();modal('<h2>Поиск хоста…</h2><button class="alt" onclick="leaveRoom()">Назад</button>');NativeLAN.join()}}
 function addPlayer(){modal('<h2>Добавить игрока</h2><input id="pin" inputmode="numeric" maxlength="4" placeholder="Код игрока"><button onclick="acceptPlayer()">Принять</button><button class="alt" onclick="closeOv()">Закрыть</button>')}
 function acceptPlayer(){const c=$('#pin').value.trim();if(!/^\d{4}$/.test(c))return showError('Введите 4 цифры');NativeLAN.accept(c)}
 function link(id){return links[id]={send:m=>NativeLAN.send(id,JSON.stringify(m))}}
 window.addEventListener('message',e=>{if(e.source===window&&e.data?.type==='lan-event')window.lanEvent(...e.data.args)});
-window.lanEvent=(event,value,id)=>{
+window.lanEvent=(event,value,id)=>{if(leaving||testRoom)return;
  if(event==='hostStarted'){closeOv();newGame('')}
- else if(event==='code')modal('<h2>Ваш код</h2><div class="code">'+esc(value)+'</div><p>Покажите код хосту. Ожидаем подтверждения (до 2 минут).</p>')
+ else if(event==='code')modal('<h2>Ваш код</h2><div class="code">'+esc(value)+'</div><p>Покажите код хосту. Ожидаем подтверждения (до 2 минут).</p><button class="alt" onclick="leaveRoom()">Назад</button>')
  else if(event==='hostPeer'){hostLink(link(id));closeOv()}
  else if(event==='accepted'){client(link(id))}
  else if(event==='message'){try{links[id]?.onmsg?.(JSON.parse(value))}catch(e){console.error(e);showError(e.message)}}
@@ -297,11 +307,11 @@ const chips=v=>`<div class="chips">${v.players.map((p,i)=>`<span class="chip${p.
 function render(){
   const secure=!!(V?.in && shown && !['lobby','end'].includes(V.phase));
   if(secure) window.NativeLAN?.secure?.(true);
-  const html=V?page(V):menu();cardAnim=0;
+  const html=V?page(V)+btn('← В главное меню','leaveRoom()','alt'):menu();cardAnim=0;
   if(html!==lastHtml){ // экран перерисовывается только когда он реально изменился
     lastHtml=html;
     const a=document.activeElement,fid=a?.tagName==='INPUT'&&a.id,val=a?.value;
-    app.innerHTML=html;
+    app.innerHTML=html;if(!V&&myName&&$('#name'))$('#name').value=myName;
     const rk=V?V.phase:'menu';app.classList.toggle('in',rk!==renderKey);renderKey=rk;
     if(fid){const e=$('#'+fid);if(e){e.value=val;e.focus()}}
     const f=$('#feed');if(f)f.scrollTop=f.scrollHeight;
@@ -387,7 +397,7 @@ function devDownload(all){
 }
 function devClear(){devLog.length=0;dlog('info','журнал очищен');toast('Лог очищен')}
 function devTest(){console.warn('тест: предупреждение');console.error('тест: ошибка');setTimeout(()=>{throw new Error('тест: фатальная ошибка')},0);devOpen('logs')}
-function devClose(){devLive=null;const d=$('#dev');d.hidden=true;d.innerHTML=''}
+function devClose(){devLive=null;const d=$('#dev');hideAnimated(d,()=>d.innerHTML='')}
 function devState(){
   const g=isHost?G:V;if(!g)return'<p>Игры нет — вы в меню.</p>';
   const sec=devSecret&&isHost,rows=g.players.map(p=>`${p.id} ${esc(p.name)} — ${p.on?'онлайн':'офлайн'}${p.in?', в раунде':''}${sec&&G.imps.includes(p.id)?', ИМПОСТЕР':''}`).join('\n');
@@ -416,18 +426,21 @@ function devAllText(){
   const t0=Date.now()-DEV_KEEP,L=[...devLog.map(l=>({...l,w:'хост'})),...Object.values(devPeer).flatMap(p=>p.e.map(l=>({...l,w:p.name})))].filter(l=>l.t>=t0).sort((a,b)=>a.t-b.t);
   return`# Кто импостер? | логи комнаты: хост + ${Object.keys(devPeer).length} игр. | записей: ${L.length}\n# часы устройств могут расходиться на секунды\n`+L.map(l=>`${new Date(l.t).toISOString()} ${l.lv.toUpperCase()} [${l.w}] ${l.x}`).join('\n');
 }
-function devOpen(v){
+function launchTest(){if(!devOn||V||G)return showError('Выйдите из текущей комнаты');const n=Number($('#testCount').value);testWord=$('#testMode').value==='fixed'?$('#testWord').value.trim():'';if($('#testMode').value==='fixed'&&!testWord)return showError('Введите слово');if(!Number.isInteger(n)||n<3||n>12)return;testRoom=true;myName=myName||'Разработчик';newGame('TEST');for(let i=1;i<n;i++)G.players.push({id:i,name:'Бот '+i,on:true,link:{send(){}}});G.nid=n;sync();devClose()}
+function scheduleBots(){clearTimeout(testTimer);if(!testRoom||!G)return;testTimer=setTimeout(()=>{if(!testRoom||!G)return;if(G.phase==='play'&&cur()!==0)act(cur(),{t:'skip'});else if(G.phase==='vote'){const b=G.players.find(p=>p.id&&p.in&&!(p.id in G.votes));if(b)act(b.id,{t:'vote',id:rnd(G.players.filter(p=>p.in&&p.id!==b.id)).id})}else if(G.phase==='guess'&&G.guesser!==0)act(G.guesser,{t:'guess',text:'тестовый ответ'});},650)}
+function devOpen(v){if(!devOn)return;
   devView=v;devLive=null;
   const d=$('#dev'),T=t=>`<h2>${t}</h2>`,bar=btn('↻ Обновить',"devOpen(devView)",'alt')+btn('← Меню',"devOpen('menu')",'alt')+btn('Закрыть',"devClose()",'alt');
   let h;
-  if(v==='menu')h=T('🛠 Режим разработчика')+`<div class="devgrid">${isHost&&G?btn('👥 Собрать логи всех игроков',"devAsk()",'wide'):''}${btn('📜 Логи',"devOpen('logs')")+btn('📊 Состояние',"devOpen('state')")+btn('🌐 Сеть',"devOpen('net')")+btn('💻 Устройство',"devOpen('env')")+btn('📋 Копировать лог (30 мин)',"devCopy()")+btn('⬇️ Скачать лог',"devDownload()")+btn('🧹 Очистить лог',"devClear()",'alt')+btn('🧪 Тест warn/error',"devTest()",'alt')}</div>`+btn('Закрыть',"devClose()",'alt');
+  if(v==='menu')h=T('🛠 Режим разработчика')+`<div class="devgrid">${isHost&&G?btn('👥 Собрать логи всех игроков',"devAsk()",'wide'):''}${btn('📜 Логи',"devOpen('logs')")+btn('📊 Состояние',"devOpen('state')")+btn('🌐 Сеть',"devOpen('net')")+btn('💻 Устройство',"devOpen('env')")+btn('📋 Копировать лог (30 мин)',"devCopy()")+btn('⬇️ Скачать лог',"devDownload()")+btn('🧹 Очистить лог',"devClear()",'alt')+btn('🧪 Тест комнаты',"devOpen('testroom')")+btn('🧪 Тест warn/error',"devTest()",'alt')}</div>`+btn('Закрыть',"devClose()",'alt');
+  else if(v==='testroom')h=T('Тест комнаты')+`<label>Игроков (включая вас): <span id="testNum">3</span></label><input id="testCount" type="range" min="3" max="12" value="3" oninput="document.getElementById('testNum').textContent=this.value"><select id="testMode" onchange="document.getElementById('testWord').hidden=this.value!=='fixed'"><option value="random">Случайное слово</option><option value="fixed">Фиксированное слово</option></select><input id="testWord" hidden maxlength="100" placeholder="Секретное слово">`+btn('Запустить тест','launchTest()')+bar;
   else if(v==='logs')h=T('📜 Логи (живые)')+`<select onchange="devLvl=+this.value;devRender()">${[[0,'все'],[2,'warn и выше'],[3,'error и выше']].map(([k,t])=>`<option value="${k}" ${k===devLvl?'selected':''}>${t}</option>`).join('')}</select><div class="log" id="devlog"></div>`+btn('📋 Копировать (30 мин)',"devCopy()")+bar;
   else if(v==='state')h=T('📊 Состояние игры')+devState()+bar;
   else if(v==='net')h=T('🌐 Сеть')+devNet()+bar;
   else if(v==='env')h=T('💻 Устройство')+devEnv()+bar;
   else if(v==='all'){const n=G?G.players.filter(p=>p.id&&p.on):[];h=T('👥 Логи игроков')+`<div class="log">получено: ${Object.keys(devPeer).length} из ${n.length}\n${n.map(p=>(devPeer[p.id]?'✓ ':'… ')+esc(p.name)+(devPeer[p.id]?' ('+devPeer[p.id].e.length+')':'')).join('\n')}</div>`+btn('📋 Копировать всё (30 мин)',"devCopy(1)")+btn('⬇️ Скачать всё',"devDownload(1)")+btn('↻ Запросить снова',"devAsk()",'alt')+bar}
   else h=T('📋 Скопируйте вручную')+`<textarea readonly rows="12" onclick="this.select()">${esc(devOut)}</textarea>`+bar;
-  d.innerHTML=`<div>${h}</div>`;d.hidden=false;
+  d.innerHTML=`<div>${h}</div>`;showAnimated(d);
   if(v==='logs'){devLive=devRender;devRender();const e=$('#devlog');e.scrollTop=e.scrollHeight}
 }
 window.onbeforeunload=e=>{if(V)e.preventDefault()};

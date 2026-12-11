@@ -5,9 +5,24 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+    signingConfigs {
+        if (System.getenv('IMPOSTER_KEYSTORE_PATH')) {
+            release {
+                storeFile file(System.getenv('IMPOSTER_KEYSTORE_PATH'))
+                storePassword System.getenv('IMPOSTER_KEYSTORE_PASSWORD')
+                keyAlias 'imposter'
+                keyPassword System.getenv('IMPOSTER_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (signingConfigs.findByName('release')) signingConfig signingConfigs.release
+        }
+    }
     namespace 'com.imposter.lan'
     compileSdk 35
-    defaultConfig { applicationId 'com.imposter.lan'; minSdk 26; ndk { abiFilters 'arm64-v8a', 'x86_64' }; targetSdk 35; versionCode 21; versionName new groovy.json.JsonSlurper().parse(rootProject.file('../version.json')).version }
+    defaultConfig { applicationId 'com.imposter.lan'; minSdk 26; ndk { abiFilters 'arm64-v8a', 'x86_64' }; targetSdk 35; versionCode 22; versionName new groovy.json.JsonSlurper().parse(rootProject.file('../version.json')).version }
 }
 
 

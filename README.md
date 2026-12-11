@@ -8,7 +8,7 @@ Goodbye Alpha, hello Beta! Online multiplayer returns via Cloudflare Workers and
 ## What's new
 - Online room creation and joining by code; reconnect attempts.
 - Shared Android and Windows game core, Liquid Glass theme selector, SVG icons.
-- Secret all-impostors round (12% chance) and developer test options.
+- Secret all-impostors round (12% chance).
 - Screenshot protection and previous Android UI fixes retained.
 
 ## Download and test

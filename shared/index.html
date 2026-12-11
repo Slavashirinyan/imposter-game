@@ -130,12 +130,7 @@ function dlog(lv,...a){
 addEventListener('error',e=>{dlog('fatal',e.message,'('+String(e.filename||'').split('/').pop()+':'+e.lineno+')');showError(e.message||'Ошибка приложения')});
 addEventListener('unhandledrejection',e=>{dlog('fatal','необработанный промис:',e.reason);showError(String(e.reason||'Ошибка приложения'))});
 const $=s=>document.querySelector(s),app=$('#app'),ov=$('#ov');
-const WORDS=Object.fromEntries(`Еда:пицца,суши,борщ,шоколад,арбуз,пельмени,мороженое,шаурма,блины,попкорн,сыр,манты
-Животные:пингвин,жираф,акула,ёжик,кенгуру,сова,крокодил,панда,верблюд,дельфин,хомяк,лев
-Места:школа,аэропорт,пляж,больница,кинотеатр,зоопарк,библиотека,спортзал,музей,метро,цирк,базар
-Предметы:зонт,холодильник,наушники,гитара,зеркало,рюкзак,будильник,ножницы,телескоп,свеча,пылесос,ковёр
-Профессии:пожарный,космонавт,повар,стоматолог,пилот,учитель,детектив,фермер,фокусник,блогер,таксист,судья
-Спорт:футбол,бокс,шахматы,сёрфинг,хоккей,теннис,бильярд,лыжи,плавание,боулинг,борьба,бег`.split('\n').map(l=>{const[c,w]=l.split(':');return[c,w.split(',')]}));
+const CATEGORIES=["Еда", "Животные", "Места", "Предметы", "Профессии", "Спорт"];
 let V=null,G=null,host=null,isHost=false,shown=false,myName='',camOff=()=>{};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const rnd=a=>a[Math.random()*a.length|0];
@@ -158,18 +153,20 @@ function loadPrefs(){try{$('#blurToggle').checked=localStorage.getItem('noBlur')
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#errorSheet').hidden)closeError();else if(!$('#settingsSheet').hidden)closeSettings()}});
 /* ---------- логика хоста ---------- */
 function newGame(code){
+  engine({op:"reset"});
   isHost=true;dlog('info','хост: комната создана',code||'LAN');
   G={code,phase:'lobby',players:[{id:0,name:myName,on:true}],nid:1,chat:[],ck:1,order:[],imps:[],votes:{},log:[],turn:0,sel:'*',n:1,hint:true};
   keepAwake();
   sync();
 }
+function engine(q){const r=JSON.parse(NativeLAN.round(JSON.stringify(q)));if(!r.ok)throw Error(r.error);return r.data}
 function view(p){
-  const end=G.phase==='end',imp=G.imps.includes(p.id);
+  const end=G.phase==='end', secret=engine({op:"view",id:p.id,end,active:!!p.in,hint:G.hint}),imp=secret.imp;
   return{code:G.code,phase:G.phase,you:p.id,in:p.in,imp,
-    word:(p.in&&!imp)||end?G.word:'',cat:!imp||G.hint||G.allImps?G.cat:'',
+    word:secret.word,cat:secret.cat,
     players:G.players.map(q=>({id:q.id,name:q.name,on:q.on,in:q.in})),
     turn:cur(),log:G.log.slice(-40),chat:G.chat.slice(-60),voted:Object.keys(G.votes).map(Number),
-    guesser:G.guesser,result:G.result,imps:end?G.imps:[]};
+    guesser:G.guesser,result:G.result,imps:secret.imps};
 }
 function sync(){
   if(G.phase!==devPhase){dlog('info','фаза:',(devPhase||'—')+' → '+G.phase);devPhase=G.phase}
@@ -197,17 +194,13 @@ function hostLink(L){
 function start(){
   const ids=G.players.filter(p=>p.on).map(p=>p.id);
   if(ids.length<3)return showError('Нужно минимум 3 игрока');
-  G.cat=G.sel==='*'?rnd(Object.keys(WORDS)):G.sel;
-  G.word=testRoom&&testWord?testWord:rnd(WORDS[G.cat]);
-  G.players.forEach(p=>p.in=p.on);
-  G.order=shuffle(ids);
-  G.allImps=testRoom&&devOn&&G.testRound==='all'?true:testRoom&&G.testRound==='normal'?false:Math.random()<0.12;
-  G.imps=G.allImps?[...ids]:shuffle([...ids]).slice(0,Math.min(G.n,(ids.length-1)>>1));
+  const r=engine({op:'start',ids,cat:G.sel,n:G.n,mode:testRoom&&devOn?G.testRound:'random',fixed:testRoom&&devOn?testWord:''});
+  G.players.forEach(p=>p.in=p.on); G.order=r.order;
   G.guesser=null;G.result='';
-  dlog('info','раунд начат, тема:',G.cat,'игроков:',ids.length,'импостеров:',G.imps.length);Object.assign(G,{turn:0,log:[],votes:{},phase:'play'});
+  dlog('info','раунд начат, игроков:',ids.length);Object.assign(G,{turn:0,log:[],votes:{},phase:'play'});
   sync();
 }
-function lobby(){G.players=G.players.filter(p=>p.on);G.phase='lobby';shown=false;sync()}
+function lobby(){engine({op:"reset"});G.players=G.players.filter(p=>p.on);G.phase='lobby';shown=false;sync()}
 function next(){for(let i=0;i<G.order.length;i++){G.turn++;if(P(cur()).on)break}}
 function act(id,m){
   const p=P(id),boss=id===0,ph=G.phase;dlog('debug','действие:',p?.name,m.t,m.t==='say'?m.text:'');
@@ -222,7 +215,7 @@ function act(id,m){
   else if(m.t==='force'&&boss&&ph==='vote')tally();
   else if(m.t==='force'&&boss&&ph==='guess')finish(false,'Импостер не ответил.');
   else if(m.t==='guess'&&ph==='guess'&&id===G.guesser){
-    const ok=norm(m.text)===norm(G.word);
+    const ok=engine({op:'guess',text:m.text}).ok;
     finish(ok,ok?'Он угадал слово.':'Он пойман и не угадал слово.');
   }
   sync();
@@ -232,10 +225,10 @@ function tally(){
   const c={};Object.values(G.votes).forEach(v=>c[v]=(c[v]||0)+1);
   const top=Math.max(0,...Object.values(c)),w=Object.keys(c).filter(k=>c[k]===top);
   G.votes={};
-  if(G.allImps&&Object.keys(c).length){G.phase='end';G.result='Все были импостерами!';return}
+  if(Object.keys(c).length&&engine({op:'tally',id:-1}).all){G.phase='end';G.result='Все были импостерами!';return}
   if(w.length!==1){G.phase='play';G.log.push({n:'Голосование',x:'ничья, играем дальше'});return}
   const p=P(+w[0]);
-  if(G.imps.includes(p.id)){G.phase='guess';G.guesser=p.id;G.log.push({n:'Голосование',x:p.name+' — импостер!'})}
+  if(engine({op:'tally',id:p.id}).imp){G.phase='guess';G.guesser=p.id;G.log.push({n:'Голосование',x:p.name+' — импостер!'})}
   else finish(true,'Выгнали мирного: '+p.name+'.');
 }
 function finish(impWin,why){dlog('info','итог:',why);G.phase='end';G.result=(impWin?'Победа импостера! ':'Победа мирных! ')+why}
@@ -311,7 +304,7 @@ function page(v){
     h+=`<h2>Игроки: ${v.players.length}</h2>`+chips(v)+add;
     if(!isHost)return h+'<p class="mut c">Ждём, когда хост начнёт.</p>'+themeBar();
     const opt=(val,t,sel)=>`<option value="${val}" ${val===sel?'selected':''}>${t}</option>`;
-    return h+`<select onchange="G.sel=this.value">${opt('*','Случайная тема',G.sel)+Object.keys(WORDS).map(c=>opt(c,c,G.sel)).join('')}</select>
+    return h+`<select onchange="G.sel=this.value">${opt('*','Случайная тема',G.sel)+CATEGORIES.map(c=>opt(c,c,G.sel)).join('')}</select>
 <select onchange="G.n=+this.value">${opt(1,'1 импостер',G.n)+opt(2,'2 импостера (от 5 игроков)',G.n)}</select>
 <label><input type="checkbox" ${G.hint?'checked':''} onchange="G.hint=this.checked"> Импостер видит тему</label>`+btn('Начать игру','start()')+themeBar();
   }
@@ -461,8 +454,8 @@ function devTest(){console.warn('тест: предупреждение');consol
 function devClose(){devLive=null;const d=$('#dev');hideAnimated(d,()=>d.innerHTML='')}
 function devState(){
   const g=isHost?G:V;if(!g)return'<p>Игры нет — вы в меню.</p>';
-  const sec=devSecret&&isHost,rows=g.players.map(p=>`${p.id} ${esc(p.name)} — ${p.on?'онлайн':'офлайн'}${p.in?', в раунде':''}${sec&&G.imps.includes(p.id)?', ИМПОСТЕР':''}`).join('\n');
-  return`<label><input type="checkbox" ${devSecret?'checked':''} onchange="devSecret=this.checked;devOpen('state')"> показать секреты (слово, импостеры) — только у хоста</label><div class="log">режим: ${isHost?'хост':'клиент'}\nфаза: ${g.phase}\nкомната: ${esc(g.code||'LAN')}\nходит: ${isHost?cur()??'—':g.turn}\nтема: ${esc(g.cat||'—')}${sec?'\nслово: '+esc(G.word):''}\n\nИгроки:\n${rows}</div>`;
+  const sec=false,rows=g.players.map(p=>`${p.id} ${esc(p.name)} — ${p.on?'онлайн':'офлайн'}${p.in?', в раунде':''}${sec&&engine({op:'tally',id:p.id}).imp?', ИМПОСТЕР':''}`).join('\n');
+  return`<label><input type="checkbox" ${devSecret?'checked':''} onchange="devSecret=this.checked;devOpen('state')"> показать секреты (слово, импостеры) — только у хоста</label><div class="log">режим: ${isHost?'хост':'клиент'}\nфаза: ${g.phase}\nкомната: ${esc(g.code||'LAN')}\nходит: ${isHost?cur()??'—':g.turn}\nтема: ${esc(g.cat||'—')}${sec?'\nслово: '+esc(V?.word||''):''}\n\nИгроки:\n${rows}</div>`;
 }
 function devNet(){
   const on=isHost&&G?G.players.filter(p=>p.id&&p.on).length:'—';

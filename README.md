@@ -1,6 +1,7 @@
 # 🎉 Who is the Impostor? | Official Beta v1
 
 **v0.2.0-beta.1 · Android + Windows**
+<sub>🔐 Beta v1.1: Word selection and role assignment moved to a local Python backend. Protection against an untrusted online host is still pending.</sub>
 
 Goodbye Alpha, hello Beta! Online multiplayer returns via Cloudflare Workers and WebSocket. Create an online room, share its four-digit code and play across different networks. Offline LAN remains available independently.
 

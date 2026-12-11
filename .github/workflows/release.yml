@@ -24,6 +24,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: python -m pip install pyinstaller
+      - run: python -m PyInstaller --onefile --name round-engine --distpath ../backend ../backend/round_engine.py
+        working-directory: windows
       - run: npm install
         working-directory: windows
       - run: npm run dist
@@ -41,6 +46,6 @@ jobs:
         with:
           prerelease: true
           draft: true
-          name: 'Official Beta v1 | Online returns!'
+          name: 'Beta v1.1 | Python security groundwork'
           generate_release_notes: true
           files: release/*

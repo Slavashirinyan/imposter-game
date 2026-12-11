@@ -107,6 +107,13 @@ class MainActivity : Activity() {
         } finally { sockets.forEach { it.close() }; executor.shutdownNow() }
     }
     inner class Bridge {
+        @JavascriptInterface fun round(raw: String): String = synchronized(this@MainActivity) {
+            try {
+                if (!com.chaquo.python.Python.isStarted()) com.chaquo.python.Python.start(com.chaquo.python.android.AndroidPlatform(this@MainActivity))
+                com.chaquo.python.Python.getInstance().getModule("round_engine").callAttr("request", raw).toString()
+            } catch (e: Exception) { "{\"ok\":false,\"error\":\"Python backend unavailable\"}" }
+        }
+
         @JavascriptInterface fun stop() { runCatching { server?.close() }; runCatching { udp?.close() }; peers.values.forEach { runCatching { it.close() } }; peers.clear(); pending.clear() }
 
         @JavascriptInterface fun secure(on: Boolean) { runOnUiThread { if(on) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) } }

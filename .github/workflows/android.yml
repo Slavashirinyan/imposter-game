@@ -2,7 +2,7 @@ name: Android debug APK
 on:
   workflow_dispatch:
   push:
-    paths: ['android/**', '.github/workflows/android.yml']
+    paths: ['android/**', 'shared/**', '.github/workflows/android.yml']
 jobs:
   build:
     runs-on: ubuntu-latest

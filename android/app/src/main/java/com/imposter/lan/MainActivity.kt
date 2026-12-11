@@ -31,7 +31,15 @@ class MainActivity : Activity() {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             webChromeClient = WebChromeClient()
-            webViewClient = WebViewClient()
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    val uri = request.url
+                    if (uri.scheme == "https" && uri.host in listOf("github.com", "t.me")) {
+                        runCatching { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri)) }
+                    }
+                    return true
+                }
+            }
             addJavascriptInterface(Bridge(), "NativeLAN")
         }
         setContentView(web)
@@ -43,6 +51,14 @@ class MainActivity : Activity() {
         finally { peers.remove(id,s); pending.entries.removeIf { it.value == id }; runCatching { s.close() }; emit("closed","",id) }
     }
     inner class Bridge {
+        @JavascriptInterface fun secure(on: Boolean) { runOnUiThread { if(on) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) } }
+        @JavascriptInterface fun copyLog(text: String): Boolean {
+            return runCatching {
+                val clipboard = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Imposter log", text))
+                true
+            }.getOrDefault(false)
+        }
         @JavascriptInterface fun startHost() { pool.execute {
             try {
                 val listener = ServerSocket(37842); server = listener

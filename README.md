@@ -1,2 +1,19 @@
-# Кто импостер? Android LAN
-Upload the contents of this archive to the root of a GitHub repository. In Actions choose Android debug APK, Run workflow. Download imposter-lan-debug-apk from Artifacts and extract app-debug.apk. Install on two or more Android devices on the same Wi-Fi/hotspot. Host creates game, client joins, host enters client's code. No internet is required during play. Build and device testing have not been performed in this environment. UDP discovery may fail on networks with client isolation. Desktop is deferred.
+# Who is the Impostor?
+[Русский](docs/README_RU.md)
+
+**Stage: Alpha — Windows integration preview (0.1.1)**
+
+A local multiplayer deduction game for Android and Windows. No internet required during play. Join the same Wi-Fi network, enter a nickname and share your four-digit code with the host.
+
+## Structure
+- `shared/`: common game UI and logic
+- `android/`: native Android bridge
+- `windows/`: Electron bridge
+- `docs/`: documentation and roadmap
+
+## Builds
+Use the Android debug APK or Windows EXE workflows in GitHub Actions. Download their artifacts. Windows builds are unsigned; cross-platform testing is pending.
+
+[Releases](../../releases) (private repository; no release published by this archive).
+
+[Roadmap](docs/ROADMAP.md) · Telegram: [@awukr](https://t.me/awukr), [@fexoz](https://t.me/fexoz) · [GitHub](https://github.com/Slavashirinyan)

@@ -69,10 +69,24 @@ input[type=checkbox]{width:auto}label{display:block;margin:8px 0}
 #app.in>:nth-child(2){animation-delay:.05s}#app.in>:nth-child(3){animation-delay:.1s}#app.in>:nth-child(4){animation-delay:.15s}#app.in>:nth-child(n+5){animation-delay:.2s}
 #app.in .chip{animation:pop .4s var(--e) both;animation-delay:calc(var(--i)*50ms + .1s)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Android refresh */
+html{font-size:var(--font,16px)}body{font-size:1rem;background:radial-gradient(ellipse at 15% 0%,var(--bg2),transparent 65%),var(--bg);min-height:100vh}
+#app{padding-top:76px}.hero{padding:18px 4px 12px}.logo{display:grid;place-items:center;width:84px;height:84px;margin:0 auto 12px;border-radius:28px;background:var(--panel);box-shadow:var(--sh)}
+.box{border-radius:26px;padding:18px;box-shadow:0 8px 32px #241b3a12;background:var(--panel)}button,input,select{border-radius:18px}button{min-height:52px}button.alt{border-width:1px}input,select{border-width:1px}.seg{border-radius:22px}.seg button{border-radius:16px}
+#settingsBtn{position:fixed;top:12px;left:16px;width:auto;min-height:44px;padding:8px 15px;margin:0;z-index:8;background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:var(--sh);font-size:.9rem}
+#ov,.sheet,#chat{background:rgba(20,15,32,.42);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#ov{display:flex;align-items:center;justify-content:center;z-index:10;padding:16px}#ov>div{width:100%;max-height:90vh;overflow:auto;margin:auto;padding:22px}
+.sheet{position:fixed;inset:0;display:grid;place-items:center;padding:20px;z-index:11;animation:fadeIn .2s ease}.sheet>section{width:100%;max-width:420px;max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:30px;padding:24px;box-shadow:0 24px 80px #0004;animation:pop .28s var(--e)}
+#errorSheet{z-index:20}.sheet h2{font-size:1.35rem}.errorIcon{display:grid;place-items:center;width:48px;height:48px;border-radius:16px;background:#e8364f20;color:var(--bad);font-size:1.6rem;font-weight:800;margin-bottom:14px}.sheet p{overflow-wrap:anywhere}.sheet a{color:var(--ink);text-decoration:underline;overflow-wrap:anywhere}.settingRow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.settingRow input{width:auto;accent-color:var(--acc)}#fontRange{width:100%;accent-color:var(--acc);padding:0}.noBlur #ov,.noBlur .sheet,.noBlur #chat{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(20,15,32,.72)}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
 </style>
 </head>
 <body>
 <main id="app"></main>
+<button id="settingsBtn" onclick="openSettings()" aria-label="Настройки">⚙ Настройки</button>
+<div id="settingsSheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><section><h2 id="settingsTitle">Настройки</h2><label class="settingRow">Отключить блюр <input id="blurToggle" type="checkbox" onchange="savePrefs()"></label><label for="fontRange">Размер шрифта: <span id="fontValue">100%</span></label><input id="fontRange" type="range" min="85" max="135" step="5" value="100" oninput="savePrefs()"><p id="fontSample">Пример текста игры</p><div id="settingsTheme"></div><h2>Разработчики</h2><p>Telegram: <a href="https://t.me/awukr">@awukr</a> · <a href="https://t.me/fexoz">@fexoz</a></p><p>GitHub: <a href="https://github.com/Slavashirinyan">github.com/Slavashirinyan</a></p><button class="alt" onclick="closeSettings()">Готово</button></section></div>
+<div id="errorSheet" class="sheet" hidden role="alertdialog" aria-modal="true" aria-labelledby="errorTitle"><section><div class="errorIcon">!</div><h2 id="errorTitle">Произошла ошибка</h2><p id="errorMessage"></p><button id="copyError" onclick="copyErrorLog()">Скопировать лог</button><textarea id="manualLog" hidden readonly rows="5"></textarea><p id="copyStatus" class="mut" aria-live="polite"></p><button class="alt" onclick="closeError()">Закрыть</button></section></div>
 <div id="ov" hidden></div>
 <div id="toast" hidden></div>
 <button id="cfab" hidden onclick="chatToggle(true)" aria-label="Чат">💬<b hidden></b></button>
@@ -94,8 +108,8 @@ function dlog(lv,...a){
   const o=console[k].bind(console),lv={log:'info',info:'info',debug:'debug',warn:'warn',error:'error'}[k];
   console[k]=(...a)=>{o(...a);dlog(lv,...a)};
 });
-addEventListener('error',e=>dlog('fatal',e.message,'('+String(e.filename||'').split('/').pop()+':'+e.lineno+')'));
-addEventListener('unhandledrejection',e=>dlog('fatal','необработанный промис:',e.reason));
+addEventListener('error',e=>{dlog('fatal',e.message,'('+String(e.filename||'').split('/').pop()+':'+e.lineno+')');showError(e.message||'Ошибка приложения')});
+addEventListener('unhandledrejection',e=>{dlog('fatal','необработанный промис:',e.reason);showError(String(e.reason||'Ошибка приложения'))});
 const $=s=>document.querySelector(s),app=$('#app'),ov=$('#ov');
 const WORDS=Object.fromEntries(`Еда:пицца,суши,борщ,шоколад,арбуз,пельмени,мороженое,шаурма,блины,попкорн,сыр,манты
 Животные:пингвин,жираф,акула,ёжик,кенгуру,сова,крокодил,панда,верблюд,дельфин,хомяк,лев
@@ -115,6 +129,14 @@ async function keepAwake(){try{wl=await navigator.wakeLock?.request('screen')}ca
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(V||G))keepAwake()});
 function toast(t){dlog('info','toast:',t);const d=$('#toast');d.textContent=t;d.hidden=false;clearTimeout(d.t);d.t=setTimeout(()=>d.hidden=true,Math.max(4500,t.length*70))}
 
+function showError(t){dlog('error',t);$('#errorMessage').textContent=String(t);$('#copyError').textContent='Скопировать лог';$('#copyStatus').textContent='';$('#manualLog').hidden=true;$('#errorSheet').hidden=false;$('#copyError').focus()}
+function closeError(){$('#errorSheet').hidden=true}
+async function copyErrorLog(){const t=devText();try{if(window.NativeLAN?.copyLog){if(!NativeLAN.copyLog(t))throw Error('Clipboard unavailable')}else{await navigator.clipboard.writeText(t)}$('#copyError').textContent='Отправьте лог разработчику!';$('#copyStatus').textContent='Лог скопирован. Перед отправкой проверьте его содержимое.'}catch(e){const a=$('#manualLog');a.value=t;a.hidden=false;a.focus();a.select();$('#copyStatus').textContent='Скопируйте выделенный лог вручную.'}}
+function savePrefs(){const b=$('#blurToggle').checked,n=Number($('#fontRange').value);document.documentElement.classList.toggle('noBlur',b);document.documentElement.style.setProperty('--font',(16*n/100)+'px');$('#fontValue').textContent=n+'%';try{localStorage.setItem('noBlur',String(b));localStorage.setItem('fontScale',String(n))}catch(e){}}
+function openSettings(){$('#settingsTheme').innerHTML=themeBar();$('#settingsSheet').hidden=false;$('#blurToggle').focus()}
+function closeSettings(){$('#settingsSheet').hidden=true;$('#settingsBtn').focus()}
+function loadPrefs(){try{$('#blurToggle').checked=localStorage.getItem('noBlur')==='true';$('#fontRange').value=localStorage.getItem('fontScale')||'100'}catch(e){}savePrefs()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#errorSheet').hidden)closeError();else if(!$('#settingsSheet').hidden)closeSettings()}});
 /* ---------- логика хоста ---------- */
 function newGame(code){
   isHost=true;dlog('info','хост: комната создана',code||'LAN');
@@ -155,7 +177,7 @@ function hostLink(L){
 }
 function start(){
   const ids=G.players.filter(p=>p.on).map(p=>p.id);
-  if(ids.length<3)return toast('Нужно минимум 3 игрока');
+  if(ids.length<3)return showError('Нужно минимум 3 игрока');
   G.cat=G.sel==='*'?rnd(Object.keys(WORDS)):G.sel;
   G.word=rnd(WORDS[G.cat]);
   G.players.forEach(p=>p.in=p.on);
@@ -201,12 +223,12 @@ function send(m){if(isHost)act(0,m);else host?.send(m)}
 function client(L){
   host=L;
   L.onmsg=m=>{if(m.t==='s'){V=m.v;if(V.phase==='lobby')shown=false;closeOv();render()}else if(m.t==='logreq')L.send({t:'logs',e:devLog.filter(l=>l.t>=Date.now()-DEV_KEEP).slice(-600)})};
-  L.onclose=()=>{dlog('warn','связь с хостом потеряна');toast('Связь с хостом потеряна');V=host=null;closeOv();render()};
+  L.onclose=()=>{dlog('warn','связь с хостом потеряна');showError('Связь с хостом потеряна');V=host=null;closeOv();render()};
   dlog('info','клиент: подключён к хосту');keepAwake();L.send({t:'join',name:myName});
 }
 function ready(){
   myName=$('#name').value.trim().slice(0,16);
-  if(!myName)toast('Введите имя');
+  if(!myName)showError('Введите имя');
   return !!myName;
 }
 const links={};
@@ -215,16 +237,17 @@ function modal(html){ov.hidden=false;ov.innerHTML='<div class="box">'+html+'</di
 function createLan(){if(ready()){modal('<h2>Создание комнаты…</h2>');NativeLAN.startHost()}}
 function joinLan(){if(ready()){modal('<h2>Поиск хоста…</h2>');NativeLAN.join()}}
 function addPlayer(){modal('<h2>Добавить игрока</h2><input id="pin" inputmode="numeric" maxlength="4" placeholder="Код игрока"><button onclick="acceptPlayer()">Принять</button><button class="alt" onclick="closeOv()">Закрыть</button>')}
-function acceptPlayer(){const c=$('#pin').value.trim();if(!/^\d{4}$/.test(c))return toast('Введите 4 цифры');NativeLAN.accept(c)}
+function acceptPlayer(){const c=$('#pin').value.trim();if(!/^\d{4}$/.test(c))return showError('Введите 4 цифры');NativeLAN.accept(c)}
 function link(id){return links[id]={send:m=>NativeLAN.send(id,JSON.stringify(m))}}
+window.addEventListener('message',e=>{if(e.source===window&&e.data?.type==='lan-event')window.lanEvent(...e.data.args)});
 window.lanEvent=(event,value,id)=>{
  if(event==='hostStarted'){closeOv();newGame('')}
  else if(event==='code')modal('<h2>Ваш код</h2><div class="code">'+esc(value)+'</div><p>Покажите код хосту. Ожидаем подтверждения (до 2 минут).</p>')
  else if(event==='hostPeer'){hostLink(link(id));closeOv()}
  else if(event==='accepted'){client(link(id))}
- else if(event==='message'){try{links[id]?.onmsg?.(JSON.parse(value))}catch(e){console.error(e)}}
+ else if(event==='message'){try{links[id]?.onmsg?.(JSON.parse(value))}catch(e){console.error(e);showError(e.message)}}
  else if(event==='closed'){links[id]?.onclose?.();delete links[id]}
- else if(event==='error'){closeOv();toast(value)}
+ else if(event==='error'){closeOv();showError(value)}
 };
 
 /* ---------- экраны ---------- */
@@ -272,6 +295,8 @@ let lastHtml='';
 const hue=s=>Math.abs([...s].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7))%360;
 const chips=v=>`<div class="chips">${v.players.map((p,i)=>`<span class="chip${p.on?'':' off'}" style="--i:${i}"><i class="av" style="--h:${hue(p.name)}">${esc(([...p.name][0]||'?').toUpperCase())}</i>${esc(p.name)}</span>`).join('')}</div>`;
 function render(){
+  const secure=!!(V?.in && shown && !['lobby','end'].includes(V.phase));
+  if(secure) window.NativeLAN?.secure?.(true);
   const html=V?page(V):menu();cardAnim=0;
   if(html!==lastHtml){ // экран перерисовывается только когда он реально изменился
     lastHtml=html;
@@ -281,6 +306,7 @@ function render(){
     if(fid){const e=$('#'+fid);if(e){e.value=val;e.focus()}}
     const f=$('#feed');if(f)f.scrollTop=f.scrollHeight;
   }
+  if(!secure) window.NativeLAN?.secure?.(false);
   chatSync();
 }
 /* ---------- темы: стандартная (как в системе), светлая, чёрная ---------- */
@@ -326,6 +352,7 @@ let devView='menu',devLvl=0,devSecret=false,devBusy=false,devPeer={},devOut='';
 const devTime=t=>new Date(t).toLocaleTimeString('ru-RU');
 // Браузер не видит модель процессора, её отдаёт локальный помощник dev-helper.ps1 (только 127.0.0.1)
 async function devCheck(){
+  if(window.NativeLAN?.cpu){devCpu=NativeLAN.cpu();return devCpu===DEV_CPU;}
   if(!/Windows/.test(navigator.userAgent))return false;
   try{
     const j=await(await fetch(DEV_HELPER,{signal:AbortSignal.timeout(1500)})).json();
@@ -404,6 +431,7 @@ function devOpen(v){
   if(v==='logs'){devLive=devRender;devRender();const e=$('#devlog');e.scrollTop=e.scrollHeight}
 }
 window.onbeforeunload=e=>{if(V)e.preventDefault()};
+loadPrefs();
 render();
 devInit();
 </script>

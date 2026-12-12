@@ -1,0 +1,83 @@
+diff --git a/README.md b/README.md
+index 0c82cef..6094258 100644
+--- a/README.md
++++ b/README.md
+@@ -1,22 +1,22 @@
+-# 🎉 Who is the Impostor? | Official Beta v1
++# Who is the Impostor? · Beta v2
+ 
+-**v0.2.0-beta.1 · Android + Windows**
+-<sub>🔐 Beta v1.1: Word selection and role assignment moved to a local Python backend. Protection against an untrusted online host is still pending.</sub>
++**v0.2.1-beta.2 · Android and Windows** · [Русская версия](docs/README_RU.md)
+ 
+-Goodbye Alpha, hello Beta! Online multiplayer returns via Cloudflare Workers and WebSocket. Create an online room, share its four-digit code and play across different networks. Offline LAN remains available independently.
++A word game for 3–12 players. Most players see the same secret word. The impostor has to blend in while everyone takes turns giving clues, then the group votes. In 12% of rounds, everyone is an impostor and receives the same hint.
+ 
+-## What's new
+-- Online room creation and joining by code; reconnect attempts.
+-- Shared Android and Windows game core, Liquid Glass theme selector, SVG icons.
+-- Secret all-impostors round (12% chance).
+-- Screenshot protection and previous Android UI fixes retained.
++## Play with friends
+ 
+-## Download and test
+-[GitHub Releases](https://github.com/Slavashirinyan/imposter-game/releases) (assets appear after successful builds and publication).
+-Android: install APK. Windows: Setup or Portable EXE. For LAN, use the same network; for online, use the room code. Minimum three players.
++- **LAN:** Connect the devices to the same Wi-Fi network or hotspot. One player hosts and accepts the others into the room. LAN works without internet access.
++- **Online:** With the Beta v2 server available, create a room and share its four-digit code. Friends can join from another network using the code and a nickname.
+ 
+-This is a beta: live WebSocket integration, reconnect behavior and cross-platform builds still require verification. Do not assume reconnect preserves an active round. Android debug builds are not production-signed.
++## What's new in Beta v2
+ 
+-[Русская версия](docs/README_RU.md) · [Roadmap](docs/ROADMAP.md)
++The online server assigns roles, checks votes and runs the timers. Each player receives a personal view of the round, including the host. If the connection drops, the game tries to restore the same player and role. The room waits up to two minutes for a disconnected host.
+ 
+-Contact: [@awukr](https://t.me/awukr), [@fexoz](https://t.me/fexoz)
++On startup, the game checks GitHub for new words and hints. Offline play uses a saved dictionary or the bundled word list. Updates take effect between rounds. Android and Windows share the game interface, including theme selection and screen-capture protection for an open role card.
++
++## Downloads
++
++Choose the APK on Android, or the Setup or Portable EXE on Windows. Published builds are listed in [GitHub Releases](https://github.com/Slavashirinyan/imposter-game/releases).
++
++[Roadmap](docs/ROADMAP.md) · [Dictionary guide (Russian)](docs/DICTIONARY.md) · [@awukr](https://t.me/awukr) · [@fexoz](https://t.me/fexoz)
+diff --git a/docs/README_RU.md b/docs/README_RU.md
+index 4308ae4..b0ab280 100644
+--- a/docs/README_RU.md
++++ b/docs/README_RU.md
+@@ -1,21 +1,22 @@
+-# 🎉 Кто импостер? | Официальная Beta v1
++# Кто импостер? · Beta v2
+ 
+-**v0.2.0-beta.1 · Android и Windows**
+-<sub>🔐 Beta v1.1: слова и распределение ролей перенесены в локальный Python-бэкенд. Защита от недоверенного онлайн-хоста пока не реализована.</sub>
++**v0.2.1-beta.2 · Android и Windows** · [English](../README.md)
+ 
+-Прощай, Alpha! Привет, Beta! Онлайн возвращается: создавайте комнаты и подключайтесь по четырёхзначному коду из разных сетей. LAN остаётся независимым и работает без интернета.
++Игра в слова для 3–12 человек. Большинство игроков видят одно секретное слово. Все по очереди дают ассоциации, а импостер старается не выдать себя. Затем группа голосует. В 12% раундов импостерами становятся все и получают одинаковую подсказку.
+ 
+-## Новое
+-- Онлайн через Cloudflare Workers и WebSocket, попытки переподключения.
+-- Единое ядро Android и Windows, Liquid Glass, SVG-иконки.
+-- Секретный раунд «Все импостеры» (12%).
+-- Сохранены защита захвата экрана и предыдущие исправления интерфейса Android.
++## Как сыграть с друзьями
+ 
+-## Скачать
+-[GitHub Releases](https://github.com/Slavashirinyan/imposter-game/releases): APK, Setup EXE и Portable EXE после успешной сборки и публикации.
++- **По локальной сети:** подключите устройства к одному Wi-Fi или точке доступа. Один игрок создаёт комнату и принимает остальных. Интернет для партии не нужен.
++- **Через интернет:** когда доступен сервер Beta v2, создайте онлайн-комнату и отправьте друзьям четырёхзначный код. Они могут войти из другой сети по коду и нику.
+ 
+-Для LAN подключитесь к одной сети. Для онлайна создайте комнату и передайте код друзьям. Для игры нужно минимум три участника.
++## Что нового в Beta v2
+ 
+-Это бета: необходимо проверить живой WebSocket, переподключение и сборки на обеих платформах. Сохранение текущего раунда при переподключении не гарантируется. APK пока debug-сборка.
++В онлайне сервер распределяет роли, проверяет голоса и отсчитывает время. Каждый игрок, включая хоста, получает только свою часть данных раунда. При обрыве связи игра пытается вернуть участника с его прежней ролью. Если связь потерял хост, комната ждёт его до двух минут.
+ 
+-[Дорожная карта](ROADMAP.md) · [English](../README.md)
++При запуске игра проверяет, появились ли на GitHub новые слова и подсказки. Без интернета используется сохранённый или встроенный словарь. Обновление вступает в силу между раундами. У Android и Windows общий интерфейс с выбором темы и защитой открытой карточки роли от захвата экрана.
++
++## Скачать игру
++
++Для Android выберите APK. Для Windows доступны установщик Setup и переносная версия Portable. Опубликованные сборки находятся в [GitHub Releases](https://github.com/Slavashirinyan/imposter-game/releases).
++
++[Дорожная карта](ROADMAP.md) · [Как обновляется словарь](DICTIONARY.md) · [@awukr](https://t.me/awukr) · [@fexoz](https://t.me/fexoz)

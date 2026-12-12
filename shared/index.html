@@ -200,6 +200,7 @@ async function syncDictionary() {
 }
 
 function newGame(code){
+  detectiveTaps = 0;
   engine({op:'room_create',code,name:myName,test:testRoom});
   isHost=true; G={code,phase:'lobby',players:[],sel:'*',n:1,hint:true,links:new Map()}; keepAwake(); sync();
 }
@@ -445,7 +446,22 @@ function connectOnline(){const code=$('#onlineCode').value.trim();if(!/^[1-9]\d{
 
 /* ---------- экраны ---------- */
 const btn=(t,js,cls='')=>`<button class="${cls}" onclick="${js}">${t}</button>`;
-const menu=()=>`<div class="hero"><div class="logo">🕵️</div><h1>Кто импостер?</h1><p class="mut">Все знают секретное слово, кроме импостера.</p></div>
+let detectiveTaps = 0, lastDetectiveTap = -Infinity;
+function inspectDetective(icon) {
+  const now = performance.now();
+  if (now - lastDetectiveTap > 1200) detectiveTaps = 0;
+  lastDetectiveTap = now;
+  detectiveTaps++;
+  if (detectiveTaps === 5) {
+    icon.textContent = '🥸';
+    toast('Фоторобот готов. Подозреваемый носит накладные усы.');
+  } else if (detectiveTaps === 11) {
+    detectiveTaps = 0;
+    icon.textContent = '🧤';
+    toast('Вратарь взял слово в руки. Судья разрешил — в своей штрафной.');
+  } else if (detectiveTaps === 1) icon.textContent = '🕵️';
+}
+const menu=()=>`<div class="hero"><div class="logo" role="button" tabindex="0" aria-label="Осмотреть детектива" onclick="inspectDetective(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();if(!event.repeat)this.click()}">🕵️</div><h1>Кто импостер?</h1><p class="mut">Все знают секретное слово, кроме импостера.</p></div>
 <div class="box"><input id="name" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="Ваше имя"></div>
 <div class="box"><h2>📶 Локальная игра</h2>${btn('Создать игру','createLan()')}${btn('Подключиться','joinLan()','alt')}${btn('Подключиться по IP','joinManual()','alt')}</div>
 <div class="box"><h2>🌐 Онлайн</h2>${btn('Создать онлайн-комнату','createOnline()')}${btn('Войти по коду','joinOnline()','alt')}</div><h2 class="mut c">Оформление</h2>${themeBar()}`;

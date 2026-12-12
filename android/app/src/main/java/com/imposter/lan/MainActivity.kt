@@ -33,9 +33,9 @@ class MainActivity : Activity() {
             webChromeClient = WebChromeClient()
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-                    if (request.url.scheme == "https" && request.url.host == "appassets.androidplatform.net" && request.url.path in listOf("/index.html", "/dictionary.js")) {
-                        val script = request.url.path == "/dictionary.js"
-                        return WebResourceResponse(if (script) "application/javascript" else "text/html", "UTF-8", assets.open(if (script) "dictionary.js" else "index.html"))
+                    if (request.url.scheme == "https" && request.url.host == "appassets.androidplatform.net" && request.url.path in listOf("/index.html", "/dictionary.js", "/releases.js", "/beta3.js")) {
+                        val script = request.url.path != "/index.html"
+                        return WebResourceResponse(if (script) "application/javascript" else "text/html", "UTF-8", assets.open(request.url.path!!.drop(1)))
                     }
                     return super.shouldInterceptRequest(view, request)
                 }
@@ -114,7 +114,22 @@ class MainActivity : Activity() {
             throw IOException("UDP: хост не найден. Интерфейсы: " + addresses.joinToString { it.address.hostAddress ?: "?" } + ". Попробуйте IP хоста.")
         } finally { sockets.forEach { it.close() }; executor.shutdownNow() }
     }
+    private val updater by lazy {
+        AppUpdater(this, pool) { state, percent ->
+            runOnUiThread {
+                if (active) web.evaluateJavascript("window.updateEvent?.('$state',$percent)", null)
+            }
+        }
+    }
+    @Deprecated("Compatibility with API 26")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == AppUpdater.SETTINGS) updater.resumeInstall()
+    }
     inner class Bridge {
+        @JavascriptInterface fun downloadApk(version: String, digest: String, bytes: Int) {
+            runOnUiThread { if (active) updater.start(version, digest, bytes) }
+        }
         @JavascriptInterface fun version(): String = packageManager.getPackageInfo(packageName, 0).versionName ?: "unknown"
         @JavascriptInterface fun round(raw: String): String = synchronized(this@MainActivity) {
             try {

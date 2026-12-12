@@ -104,26 +104,61 @@ html.keyboard-open #chat>div{height:100%;border-radius:0}
 /* Adaptive rendering: keep user preferences independent of automatic fallback. */
 .noBlur #ov,.noBlur .sheet,.noBlur #chat,.perfBlur #ov,.perfBlur .sheet,.perfBlur #chat{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(20,15,32,.82)}
 .perfMotion *, .perfMotion *::before,.perfMotion *::after{animation:none!important;transition:none!important}
+#updateSheet,#loginSheet{z-index:15}
+#updateMeter{width:100%;height:12px;accent-color:var(--ok)}
+#loginCode{text-align:center;letter-spacing:.4em;font-size:1.45rem;font-variant-numeric:tabular-nums}
+#loginTag{letter-spacing:.08em}
+#updateSummary,#loginStatus,#updateNote,#checkNote{font-size:.92rem;line-height:1.5}
+#loginLink{display:block;padding:14px;text-align:center;background:#1476b8;color:white;text-decoration:none;border-radius:18px;font-weight:700}
+#loginLink[hidden]{display:none!important}
+#devbtn{top:12px;right:16px;min-height:44px;z-index:8}
+#dev{z-index:12}
+button:disabled{opacity:.55;cursor:default}
 </style>
 </head>
 <body>
 <div id="buildVersion"><span id="versionLabel" aria-label="Версия приложения"></span> <span id="dictionaryStatus" role="status"></span></div>
 <main id="app"></main>
 <button id="settingsBtn" onclick="openSettings()" aria-label="Настройки">⚙ Настройки</button>
-<div id="settingsSheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><section><h2 id="settingsTitle">Настройки</h2><label class="settingRow">Отключить блюр <input id="blurToggle" type="checkbox" onchange="savePrefs()"></label><label class="settingRow">Автооптимизация <input id="autoPerf" type="checkbox" checked onchange="savePerf()"></label><label class="settingRow">Отключить анимации <input id="motionToggle" type="checkbox" onchange="savePerf()"></label><p id="perfStatus" aria-live="polite"></p><button class="alt" onclick="resetPerf()">Сброс автооптимизации</button><label for="fontRange">Размер шрифта: <span id="fontValue">100%</span></label><input id="fontRange" type="range" min="85" max="135" step="5" value="100" oninput="savePrefs()"><p id="fontSample">Пример текста игры</p><div id="settingsTheme"></div><h2>Разработчики</h2><p class="devContact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 3 2 11l7 3 3 7 10-18ZM9 14l9-7-6 10-1-4Z"/></svg>Telegram: <a href="https://t.me/awukr">@awukr</a> · <a href="https://t.me/fexoz">@fexoz</a></p><p class="devContact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.5-.29-5.13-1.25-5.13-5.56 0-1.23.44-2.23 1.16-3.02-.12-.29-.5-1.43.11-2.98 0 0 .95-.3 3.1 1.15a10.8 10.8 0 0 1 5.65 0c2.15-1.45 3.1-1.15 3.1-1.15.61 1.55.23 2.69.11 2.98.72.79 1.16 1.79 1.16 3.02 0 4.32-2.63 5.27-5.14 5.55.4.35.76 1.04.76 2.09v3.1c0 .3.2.65.77.54A11.25 11.25 0 0 0 12 .75Z"/></svg>GitHub: <a href="https://github.com/Slavashirinyan">github.com/Slavashirinyan</a></p><button class="alt" onclick="closeSettings()">Готово</button></section></div>
+<div id="settingsSheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><section><h2 id="settingsTitle">Настройки</h2><label class="settingRow">Отключить блюр <input id="blurToggle" type="checkbox" onchange="savePrefs()"></label><label class="settingRow">Автооптимизация <input id="autoPerf" type="checkbox" checked onchange="savePerf()"></label><label class="settingRow">Отключить анимации <input id="motionToggle" type="checkbox" onchange="savePerf()"></label><p id="perfStatus" aria-live="polite"></p><button class="alt" onclick="resetPerf()">Сброс автооптимизации</button><label for="fontRange">Размер шрифта: <span id="fontValue">100%</span></label><input id="fontRange" type="range" min="85" max="135" step="5" value="100" oninput="savePrefs()"><p id="fontSample">Пример текста игры</p><div id="settingsTheme"></div><h2>Обновления</h2>
+<button id="checkUpdate" class="alt">Проверить обновления</button>
+<div class="mut" id="checkNote" role="status"></div>
+<h2>Разработчики</h2>
+<button class="alt" id="loginDev">Войти через Telegram</button>
+<p class="mut" id="loginNote" role="status"></p><p class="devContact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 3 2 11l7 3 3 7 10-18ZM9 14l9-7-6 10-1-4Z"/></svg>Telegram: <a href="https://t.me/awukr">@awukr</a> · <a href="https://t.me/fexoz">@fexoz</a></p><p class="devContact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.5-.29-5.13-1.25-5.13-5.56 0-1.23.44-2.23 1.16-3.02-.12-.29-.5-1.43.11-2.98 0 0 .95-.3 3.1 1.15a10.8 10.8 0 0 1 5.65 0c2.15-1.45 3.1-1.15 3.1-1.15.61 1.55.23 2.69.11 2.98.72.79 1.16 1.79 1.16 3.02 0 4.32-2.63 5.27-5.14 5.55.4.35.76 1.04.76 2.09v3.1c0 .3.2.65.77.54A11.25 11.25 0 0 0 12 .75Z"/></svg>GitHub: <a href="https://github.com/Slavashirinyan">github.com/Slavashirinyan</a></p><button class="alt" onclick="closeSettings()">Готово</button></section></div>
 <div id="errorSheet" class="sheet" hidden role="alertdialog" aria-modal="true" aria-labelledby="errorTitle"><section><div class="errorIcon">!</div><h2 id="errorTitle">Произошла ошибка</h2><p id="errorMessage"></p><button id="copyError" onclick="copyErrorLog()">Скопировать лог</button><textarea id="manualLog" hidden readonly rows="5"></textarea><p id="copyStatus" class="mut" aria-live="polite"></p><button class="alt" onclick="closeError()">Закрыть</button></section></div>
 <div id="ov" hidden></div>
 <div id="toast" hidden></div>
 <button id="cfab" hidden onclick="chatToggle(true)" aria-label="Чат">💬<b hidden></b></button>
 <div id="chat" onclick="if(event.target===this)chatToggle(false)"><div><div class="ch"><b>💬 Чат комнаты</b><button class="alt" onclick="chatToggle(false)" aria-label="Закрыть">✕</button></div><div id="clist"></div><div class="row cin"><input id="cmsg" maxlength="200" placeholder="Сообщение" autocomplete="off" enterkeyhint="send" onkeydown="if(event.key==='Enter')chatSend()"><button onpointerdown="event.preventDefault()" onclick="chatSend()" aria-label="Отправить">➤</button></div></div></div>
-<button id="devbtn" hidden>🛠 Режим разработчика</button>
+<button id="devbtn" hidden>🛠 Dev</button>
+<div class="sheet" hidden id="updateSheet" role="dialog" aria-modal="true" aria-labelledby="updateHeading"><section>
+<h2 id="updateHeading">Доступно обновление</h2>
+<p id="updateSummary"></p>
+<progress id="updateMeter" max="100" value="0" hidden></progress>
+<p id="updateNote" role="status" class="mut"></p>
+<button id="installUpdate">Обновить</button>
+<button id="skipUpdate" class="alt">Позже</button>
+</section></div>
+<div class="sheet" hidden id="loginSheet" role="dialog" aria-modal="true" aria-labelledby="loginHeading"><section>
+<h2 id="loginHeading">Вход разработчика</h2>
+<p>Открой бота и нажми «Старт». Сверь метку <b id="loginTag"></b> с сообщением в Telegram.</p>
+<a id="loginLink" rel="noreferrer">Открыть Telegram</a>
+<form id="verifyLogin" autocomplete="off">
+<label for="loginCode">Код из 6 цифр</label>
+<input id="loginCode" type="password" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required pattern="[0-9]{6}">
+<p id="loginStatus" class="mut" role="status"></p>
+<button id="verifyBtn" type="submit">Войти на 15 минут</button>
+</form>
+<button class="alt" id="cancelLogin">Отмена</button>
+</section></div>
 <div id="dev" hidden></div>
 
 <script src="dictionary.js"></script>
 <script>
 /* ---------- режим разработчика: журнал (пишется у всех, показывается только после проверки) ---------- */
-const DEV_CPU='11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz',DEV_HELPER='http://127.0.0.1:47831/cpu',DEV_KEEP=30*60e3;
-const devLog=[];let devLive=null,devT=0,devOn=false,devPhase='',devCpu='—';
+const DEV_KEEP=30*60e3;
+const devLog=[];let devLive=null,devT=0,devOn=false;
 function dlog(lv,...a){
   const x=a.map(v=>v instanceof Error?v.stack||v.message:v&&typeof v==='object'?(()=>{try{return JSON.stringify(v)}catch(e){return String(v)}})():String(v)).join(' '),t=Date.now();
   devLog.push({t,lv,x});
@@ -200,6 +235,7 @@ async function syncDictionary() {
 }
 
 function newGame(code){
+  detectiveTaps = 0;
   engine({op:'room_create',code,name:myName,test:testRoom});
   isHost=true; G={code,phase:'lobby',players:[],sel:'*',n:1,hint:true,links:new Map()}; keepAwake(); sync();
 }
@@ -230,7 +266,7 @@ function act(id,m){try{engine({op:'room_action',id,message:m,dictionary:id===0&&
 function send(m){if(online)return onlineAction(m);if(isHost)act(0,m);else host?.send(m)}
 function client(L){
   host=L;
-  L.onmsg=m=>{if(m.t==='s'||m.t==='d'){if(m.t==='d'){if(!V||L.recvRev!==m.base){L.send({t:'resync'});return}V={...V,...m.d}}else V=m.v;L.recvRev=m.rev;if(V.phase==='lobby')shown=false;closeOv();render()}else if(m.t==='logreq')L.send({t:'logs',e:devLog.filter(l=>l.t>=Date.now()-DEV_KEEP).slice(-600)})};
+  L.onmsg=m=>{if(m.t==='s'||m.t==='d'){if(m.t==='d'){if(!V||L.recvRev!==m.base){L.send({t:'resync'});return}V={...V,...m.d}}else V=m.v;L.recvRev=m.rev;if(V.phase==='lobby')shown=false;closeOv();render()}else if(m.t==='logreq')offerLocalLogs(L)};
   L.onclose=()=>{dlog('warn','связь с хостом потеряна');showError('Связь с хостом потеряна');V=host=null;closeOv();render()};
   dlog('info','клиент: подключён к хосту');keepAwake();L.send({t:'join',name:myName,delta:1,history:currentHistory()});
 }
@@ -445,7 +481,22 @@ function connectOnline(){const code=$('#onlineCode').value.trim();if(!/^[1-9]\d{
 
 /* ---------- экраны ---------- */
 const btn=(t,js,cls='')=>`<button class="${cls}" onclick="${js}">${t}</button>`;
-const menu=()=>`<div class="hero"><div class="logo">🕵️</div><h1>Кто импостер?</h1><p class="mut">Все знают секретное слово, кроме импостера.</p></div>
+let detectiveTaps = 0, lastDetectiveTap = -Infinity;
+function inspectDetective(icon) {
+  const now = performance.now();
+  if (now - lastDetectiveTap > 1200) detectiveTaps = 0;
+  lastDetectiveTap = now;
+  detectiveTaps++;
+  if (detectiveTaps === 5) {
+    icon.textContent = '🥸';
+    toast('Фоторобот готов. Подозреваемый носит накладные усы.');
+  } else if (detectiveTaps === 11) {
+    detectiveTaps = 0;
+    icon.textContent = '🧤';
+    toast('Вратарь взял слово в руки. Судья разрешил — в своей штрафной.');
+  } else if (detectiveTaps === 1) icon.textContent = '🕵️';
+}
+const menu=()=>`<div class="hero"><div class="logo" role="button" tabindex="0" aria-label="Осмотреть детектива" onclick="inspectDetective(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();if(!event.repeat)this.click()}">🕵️</div><h1>Кто импостер?</h1><p class="mut">Все знают секретное слово, кроме импостера.</p></div>
 <div class="box"><input id="name" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="Ваше имя"></div>
 <div class="box"><h2>📶 Локальная игра</h2>${btn('Создать игру','createLan()')}${btn('Подключиться','joinLan()','alt')}${btn('Подключиться по IP','joinManual()','alt')}</div>
 <div class="box"><h2>🌐 Онлайн</h2>${btn('Создать онлайн-комнату','createOnline()')}${btn('Войти по коду','joinOnline()','alt')}</div><h2 class="mut c">Оформление</h2>${themeBar()}`;
@@ -570,23 +621,8 @@ function chatSync(){
 }
 /* ---------- режим разработчика: доступ и окна ---------- */
 const LV={debug:0,info:1,warn:2,error:3,fatal:4};
-let devView='menu',devLvl=0,devSecret=false,devBusy=false,devPeer={},devOut='';
+let devView='menu',devLvl=0,devPeer={},devOut='';
 const devTime=t=>new Date(t).toLocaleTimeString('ru-RU');
-// Браузер не видит модель процессора, её отдаёт локальный помощник dev-helper.ps1 (только 127.0.0.1)
-async function devCheck(){
-  if(window.NativeLAN?.cpu){devCpu=NativeLAN.cpu();return devCpu===DEV_CPU;}
-  if(!/Windows/.test(navigator.userAgent))return false;
-  try{
-    const j=await(await fetch(DEV_HELPER,{signal:AbortSignal.timeout(1500)})).json();
-    devCpu=String(j.cpu);return j.cpu===DEV_CPU;
-  }catch(e){return false}
-}
-async function devInit(){
-  if(devOn||devBusy)return;devBusy=true;
-  if(await devCheck()){devOn=true;const b=$('#devbtn');b.hidden=false;b.onclick=()=>devOpen('menu');dlog('info','режим разработчика: доступ открыт')}
-  devBusy=false;
-}
-addEventListener('focus',devInit);
 function devRender(){
   const el=$('#devlog');if(!el)return;
   const stick=el.scrollTop+el.clientHeight>=el.scrollHeight-20;
@@ -613,8 +649,8 @@ function devClose(){devLive=null;const d=$('#dev');hideAnimated(d,()=>d.innerHTM
 function devState(){
   if(online)return '<p>Онлайн · '+esc(V?.phase||'подключение')+' · игроков: '+(V?.players.length||0)+'</p>';
   const g=isHost?G:V;if(!g)return'<p>Игры нет — вы в меню.</p>';
-  const sec=false,rows=g.players.map(p=>`${p.id} ${esc(p.name)} — ${p.on?'онлайн':'офлайн'}${p.in?', в раунде':''}${sec&&engine({op:'tally',id:p.id}).imp?', ИМПОСТЕР':''}`).join('\n');
-  return`<label><input type="checkbox" ${devSecret?'checked':''} onchange="devSecret=this.checked;devOpen('state')"> показать секреты (слово, импостеры) — только у хоста</label><div class="log">режим: ${isHost?'хост':'клиент'}\nфаза: ${g.phase}\nкомната: ${esc(g.code||'LAN')}\nходит: ${isHost?cur()??'—':g.turn}\nтема: ${esc(g.cat||'—')}${sec?'\nслово: '+esc(V?.word||''):''}\n\nИгроки:\n${rows}</div>`;
+  const rows=g.players.map(p=>`${p.id} ${esc(p.name)} — ${p.on?'онлайн':'офлайн'}${p.in?', в раунде':''}`).join('\n');
+  return`<div class="log">режим: ${isHost?'хост':'клиент'}\nфаза: ${g.phase}\nкомната: ${esc(g.code||'LAN')}\nходит: ${isHost?cur()??'—':g.turn}\nтема: ${esc(g.cat||'—')}\n\nИгроки:\n${rows}</div>`;
 }
 function devNet(){
   if(online)return '<p>Онлайн · WebSocket · '+(online.connected?'подключено':'восстановление связи')+'</p>';
@@ -623,15 +659,17 @@ function devNet(){
 }
 function devEnv(){
   const n=navigator,u=n.userAgentData;
-  return`<div class="log">ЦП (от помощника): ${esc(devCpu)}\nОС: ${esc(u?.platform||n.platform)}\nUser-Agent: ${esc(n.userAgent)}\nПотоков ЦП: ${n.hardwareConcurrency}\nПамять, ГБ (примерно): ${n.deviceMemory??'—'}\nЭкран: ${screen.width}×${screen.height} @${devicePixelRatio}\nЯзык: ${n.language}\nWebRTC: ${!!window.RTCPeerConnection}\nКамера: ${!!n.mediaDevices?.getUserMedia}\nWake Lock: ${!!n.wakeLock}\nbrowser online: ${n.onLine}\nбезопасный контекст: ${isSecureContext}\nстраница: ${esc(location.href)}</div>`;
+  return`<div class="log">ОС: ${esc(u?.platform||n.platform)}\nUser-Agent: ${esc(n.userAgent)}\nПотоков ЦП: ${n.hardwareConcurrency}\nПамять, ГБ (примерно): ${n.deviceMemory??'—'}\nЭкран: ${screen.width}×${screen.height} @${devicePixelRatio}\nЯзык: ${n.language}\nWebRTC: ${!!window.RTCPeerConnection}\nКамера: ${!!n.mediaDevices?.getUserMedia}\nWake Lock: ${!!n.wakeLock}\nbrowser online: ${n.onLine}\nбезопасный контекст: ${isSecureContext}\nстраница: ${esc(location.href)}</div>`;
 }
 function devGot(id,e){
+  if(!devOn || devView!=='all' || !G || !isHost || online)return;
   const p=P(id);if(!p||!Array.isArray(e))return;
   devPeer[id]={name:p.name,e:e.slice(-600).map(l=>({t:+l.t||0,lv:String(l.lv).slice(0,5),x:String(l.x).slice(0,500)}))};
   dlog('info','получены логи игрока',p.name,'('+e.length+')');
   if(devView==='all')devOpen('all');
 }
 function devAsk(){
+  if(!devOn || !G || !isHost || online)return;
   devPeer={};
   G.players.filter(p=>p.id&&p.on).forEach(p=>p.link.send({t:'logreq'}));
   dlog('info','запрошены логи у игроков');devOpen('all');
@@ -646,7 +684,11 @@ function devOpen(v){if(!devOn)return;
   devView=v;devLive=null;
   const d=$('#dev'),T=t=>`<h2>${t}</h2>`,bar=btn('↻ Обновить',"devOpen(devView)",'alt')+btn('← Меню',"devOpen('menu')",'alt')+btn('Закрыть',"devClose()",'alt');
   let h;
-  if(v==='menu')h=T('🛠 Режим разработчика')+`<div class="devgrid">${isHost&&G&&!online?btn('👥 Собрать логи всех игроков',"devAsk()",'wide'):''}${btn('📜 Логи',"devOpen('logs')")+btn('📊 Состояние',"devOpen('state')")+btn('🌐 Сеть',"devOpen('net')")+btn('💻 Устройство',"devOpen('env')")+btn('📋 Копировать лог (30 мин)',"devCopy()")+btn('⬇️ Скачать лог',"devDownload()")+btn('🧹 Очистить лог',"devClear()",'alt')+btn('🧪 Тест комнаты',"devOpen('testroom')")+btn('🧪 Тест warn/error',"devTest()",'alt')}</div>`+btn('Закрыть',"devClose()",'alt');
+  if(v==='menu')h=T('🛠 Режим разработчика')+
+    '<p class="mut">Сеанс на 15 минут. Диагностика показывает фазу и число игроков. Чтение сводки отмечается в журнале комнаты.</p>'+
+    '<div class="box"><label for="diagRoom">Онлайн-комната</label><input id="diagRoom" maxlength="4" inputmode="numeric" placeholder="Код комнаты">'+
+    '<button id="diagBtn" class="alt">Проверить комнату</button><div role="status" id="diagResult"></div></div>'+
+    '<button class="alt" id="logoutDev">Выйти из режима разработчика</button>'+`<div class="devgrid">${isHost&&G&&!online?btn('👥 Собрать логи всех игроков',"devAsk()",'wide'):''}${btn('📜 Логи',"devOpen('logs')")+btn('📊 Состояние',"devOpen('state')")+btn('🌐 Сеть',"devOpen('net')")+btn('💻 Устройство',"devOpen('env')")+btn('📋 Копировать лог (30 мин)',"devCopy()")+btn('⬇️ Скачать лог',"devDownload()")+btn('🧹 Очистить лог',"devClear()",'alt')+btn('🧪 Тест комнаты',"devOpen('testroom')")+btn('🧪 Тест warn/error',"devTest()",'alt')}</div>`+btn('Закрыть',"devClose()",'alt');
   else if(v==='testroom')h=T('Тест комнаты')+`<label>Игроков (включая вас): <span id="testNum">3</span></label><input id="testCount" type="range" min="3" max="12" value="3" oninput="document.getElementById('testNum').textContent=this.value"><select id="testMode" onchange="document.getElementById('testWord').hidden=this.value!=='fixed'"><option value="random">Случайное слово</option><option value="fixed">Фиксированное слово</option></select><input id="testWord" hidden maxlength="100" placeholder="Секретное слово"><label for="testRound">Тип раунда</label><select id="testRound"><option value="random">Случайный (12% все импостеры)</option><option value="normal">Обычный раунд</option><option value="all">Все импостеры (100%)</option></select>`+btn('Запустить тест','launchTest()')+bar;
   else if(v==='logs')h=T('📜 Логи (живые)')+`<select onchange="devLvl=+this.value;devRender()">${[[0,'все'],[2,'warn и выше'],[3,'error и выше']].map(([k,t])=>`<option value="${k}" ${k===devLvl?'selected':''}>${t}</option>`).join('')}</select><div class="log" id="devlog"></div>`+btn('📋 Копировать (30 мин)',"devCopy()")+bar;
   else if(v==='state')h=T('📊 Состояние игры')+devState()+bar;
@@ -660,10 +702,12 @@ function devOpen(v){if(!devOn)return;
 window.onbeforeunload=e=>{if(V&&!online)e.preventDefault()};
 loadPrefs();initPerf();
 render();
-devInit();
+
 syncDictionary();
 restoreSession();
 try{document.getElementById("versionLabel").textContent="v"+NativeLAN.version()}catch(e){document.getElementById("versionLabel").textContent="Версия неизвестна"}
 </script>
+<script src="releases.js"></script>
+<script src="beta3.js"></script>
 </body>
 </html>

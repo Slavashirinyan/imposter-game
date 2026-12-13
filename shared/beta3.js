@@ -11,6 +11,28 @@
     portable:'Выбери новое имя файла. Запустится новая Portable-версия, старая копия останется на диске.',
     android:'После проверки файла подтверди установку в Android. Система может запросить разрешение на установку из этого источника.'
   };
+  function checkFailure(error) {
+    const reason=String(error?.message || '');
+    const messages=[
+      ['RATE_LIMIT','GitHub временно ограничил запросы. Повтори позже.'],
+      ['TIMEOUT','GitHub не ответил вовремя. Повтори проверку.'],
+      ['TLS','Не удалось проверить защищённое соединение с GitHub (TLS).'],
+      ['DNS','Не удалось найти api.github.com (DNS).'],
+      ['NETWORK','Нет соединения с api.github.com. Проверь сеть.'],
+      ['BAD_RESPONSE','GitHub вернул некорректный список релизов.'],
+      ['Missing verified asset','В релизе нет подходящего файла с проверяемой суммой SHA-256.'],
+      ['Invalid release data','Не удалось распознать установленную версию.'],
+      ['Unavailable','Проверка недоступна в этом окне (IPC). Перезапусти игру.']
+    ];
+    const http=reason.match(/HTTP_(\d{3})/);
+    const label=http?'GitHub вернул HTTP '+http[1]+'.':
+      messages.find(([code])=>reason.includes(code))?.[1] || 'Ошибка проверки в приложении (UPDATE_CHECK).';
+    const link=document.createElement('a');
+    link.href='https://github.com/Slavashirinyan/imposter-game/releases';
+    link.textContent='Открыть релизы';
+    note.textContent=label+' ';
+    note.appendChild(link);
+  }
   async function check(manual) {
     if(checking || installing) return;
     if(inRoom()) {note.textContent='Обновление доступно в главном меню.';return}
@@ -34,8 +56,9 @@
       install.disabled=later.disabled=false;
       showAnimated(update);
       later.focus();
-    } catch {
-      note.textContent='Не удалось проверить релизы. Попробуй позже.';
+    } catch(error) {
+      offer=null;
+      checkFailure(error);
     } finally {checking=$('#checkUpdate').disabled=false}
   }
   $('#checkUpdate').onclick=()=>check(true);

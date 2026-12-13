@@ -37,13 +37,58 @@
     if (!result && incomplete) throw Error('Missing verified asset');
     return result;
   }
-  async function check(current, platform, request=fetch) {
-    const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),12000);
+  // Keep the Electron transport here: installed Beta 3 also loads this file
+  // in its main process from resources/shared. Never give the renderer IPC URLs.
+  function desktopNetwork() {
+    if (typeof module==='undefined' || !module.exports || typeof process==='undefined' ||
+        process.type!=='browser' || !process.versions?.electron) return null;
+    return require('electron').net;
+  }
+  async function readList(request,desktop) {
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),16000);
     try {
-      const r=await request(api,{redirect:'error',cache:'no-store',headers:{Accept:'application/vnd.github+json'},signal:controller.signal});
-      if(!r.ok) throw Error('Release API unavailable');
-      return select(await r.json(),current,platform);
+      const headers={Accept:'application/vnd.github+json'};
+      if(desktop) headers['User-Agent']='Imposter-Game-Updater/1.0';
+      const r=await request(api,{redirect:'error',cache:'no-store',credentials:'omit',headers,signal:controller.signal});
+      if(!r.ok) {
+        if(r.status===429 || (r.status===403 && (r.headers.get('x-ratelimit-remaining')==='0' ||
+           r.headers.has('retry-after')))) throw Error('RATE_LIMIT');
+        throw Error('HTTP_'+r.status);
+      }
+      let items;
+      try { items=await r.json(); }
+      catch { throw Error('BAD_RESPONSE'); }
+      if(!Array.isArray(items) || !items.some(r=>typeof r?.tag_name==='string' && !r.draft &&
+          r.tag_name.startsWith('v') && parse(r.tag_name.slice(1)))) throw Error('BAD_RESPONSE');
+      return items;
+    } catch(error) {
+      if(controller.signal.aborted) throw Error('TIMEOUT');
+      const msg=String(error?.message || '');
+      if(/^(RATE_LIMIT|HTTP_\d{3}|BAD_RESPONSE)$/.test(msg)) throw error;
+      const cause=String(error?.cause?.code || '')+' '+msg;
+      if(/CERT|SSL|TLS/i.test(cause)) throw Error('TLS');
+      if(/EAI_AGAIN|ENOTFOUND|NAME_NOT_RESOLVED/i.test(cause)) throw Error('DNS');
+      if(/TIMED_OUT|TIMEOUT/i.test(cause)) throw Error('TIMEOUT');
+      throw Error('NETWORK');
     } finally {clearTimeout(timer)}
+  }
+  async function check(current,platform,request,network=desktopNetwork()) {
+    let list;
+    if(request || !network) list=await readList(request || fetch,!!network);
+    else {
+      try {
+        list=await readList((url,opts)=>network.fetch(url,opts),true);
+      } catch(first) {
+        if(first.message==='RATE_LIMIT' || /^HTTP_4/.test(first.message)) throw first;
+        try { list=await readList(fetch,true); }
+        catch(second) {
+          if(first.message==='TLS' && !/^(HTTP_|RATE_LIMIT)/.test(second.message)) throw first;
+          throw second;
+        }
+      }
+    }
+    return select(list,current,platform);
   }
   const lib={check,select,compare};
   if(typeof module!=='undefined' && module.exports) module.exports=lib;

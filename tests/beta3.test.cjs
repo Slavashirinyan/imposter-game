@@ -103,3 +103,61 @@ test('Electron main process rejects untrusted frames and launches only the offer
   assert.equal(await install(event,asset.version),'opened');
   assert.deepEqual(opened,[payload,'closed']);
 });
+
+test('Windows checks via Chromium first and uses Node on a network failure', async t=>{
+  const before=global.fetch;
+  t.after(()=>{global.fetch=before});
+  let used=0;
+  global.fetch=async()=>{used++;return Response.json([latest()])};
+  const network={fetch:async (url,opts)=>{
+    assert.equal(new URL(url).hostname,'api.github.com');
+    assert.equal(opts.credentials,'omit');
+    assert.ok(opts.headers['User-Agent']);
+    return Response.json([release('v'+current)]);
+  }};
+  assert.equal(await check(current,'setup',null,network),null);
+  assert.equal(used,0);
+  network.fetch=async()=>{throw Error('net::ERR_NAME_NOT_RESOLVED')};
+  assert.deepEqual(await check(current,'setup',null,network),asset);
+  assert.equal(used,1);
+  network.fetch=async()=>new Response('',{status:403,headers:{'X-RateLimit-Remaining':'0'}});
+  await assert.rejects(check(current,'setup',null,network),/RATE_LIMIT/);
+  assert.equal(used,1);
+});
+test('release errors stay distinguishable from up-to-date',async()=>{
+  for(const [response,error] of [[new Response('',{status:429}),/RATE_LIMIT/],
+    [new Response('',{status:403}),/HTTP_403/],[new Response('<html>'),/BAD_RESPONSE/],
+    [Response.json([]),/BAD_RESPONSE/]]) {
+    await assert.rejects(check(current,'android',async()=>response),error);
+  }
+  await assert.rejects(check(current,'setup',async()=>{throw Error('net::ERR_CERT_AUTHORITY_INVALID')}),/TLS/);
+  await assert.rejects(check(current,'setup',async()=>{throw Error('getaddrinfo EAI_AGAIN')}),/DNS/);
+});
+test('Chromium download follows only verified hosts and keeps digest validation',async t=>{
+  const {transport}=require('../windows/updater');
+  const {EventEmitter}=require('node:events');
+  const {Readable}=require('node:stream');
+  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'imp-download-'));
+  t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+  let dest='https://example.org/wrong.exe';
+  const hits=[];
+  const network={request:opts=>{
+    hits.push(opts.url);
+    assert.equal(opts.redirect,'manual');
+    const req=new EventEmitter();
+    req.setHeader=()=>{};
+    req.abort=()=>req.emit('close');
+    req.end=()=>{
+      if(opts.url===asset.url) req.emit('redirect',302,'GET',dest);
+      else req.emit('response',Object.assign(Readable.from([payload]),{statusCode:200}));
+    };
+    return req;
+  }};
+  const target=path.join(dir,'data');
+  await assert.rejects(download(asset,target,()=>{},transport(network)),/Unexpected redirect/);
+  assert.deepEqual(hits,[asset.url]);
+  dest='https://release-assets.githubusercontent.com/file';
+  await assert.rejects(download({...asset,hash:'0'.repeat(64)},target,()=>{},transport(network)),/Invalid digest/);
+  await download(asset,target,()=>{},transport(network));
+  assert.deepEqual(await fs.readFile(target),payload);
+});

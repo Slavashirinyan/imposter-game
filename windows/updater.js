@@ -3,6 +3,43 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const {createHash} = require('node:crypto');
 
+// Electron 35 net.fetch does not expose manual redirects reliably.
+// Use net.request to vet every redirect before requesting the next hop.
+function systemRequest(net,url,signal) {
+  return new Promise((resolve,reject)=>{
+    signal.throwIfAborted();
+    const req=net.request({url,method:'GET',credentials:'omit',redirect:'manual',cache:'no-store'});
+    req.setHeader('User-Agent','Imposter-Game-Updater/1.0');
+    const stop=()=>{ reject(signal.reason); req.abort(); };
+    signal.addEventListener('abort',stop,{once:true});
+    req.once('close',()=>signal.removeEventListener('abort',stop));
+    req.on('error',reject);
+    req.once('redirect',(status,_method,location)=>{
+      resolve({status,headers:new Headers({location})});
+      req.abort();
+    });
+    req.once('response',body=>{
+      if(body.statusCode!==200) {
+        reject(Error('Download HTTP '+body.statusCode));
+        req.abort();
+      } else resolve({status:200,body});
+    });
+    req.end();
+  });
+}
+
+function transport(net) {
+  return async (url,options)=>{
+    if(net?.request) {
+      try { return await systemRequest(net,url,options.signal); }
+      catch(error) {
+        if(options.signal.aborted || error.message.startsWith('Download HTTP')) throw error;
+      }
+    }
+    return fetch(url,{...options,credentials:'omit',headers:{'User-Agent':'Imposter-Game-Updater/1.0'}});
+  };
+}
+
 async function download(asset, target, progress, request=fetch) {
   let handle, complete=false;
   const signal=AbortSignal.timeout(300000);
@@ -42,13 +79,14 @@ async function download(asset, target, progress, request=fetch) {
 }
 
 function registerUpdater(getWindow) {
-  const {app,ipcMain,shell,dialog}=require('electron');
+  const {app,ipcMain,shell,dialog,net}=require('electron');
   const releases=require(path.join(app.isPackaged?process.resourcesPath:path.join(__dirname,'..'),'shared','releases.js'));
   const platform=process.env.PORTABLE_EXECUTABLE_FILE?'portable':'setup';
   let offer=null, busy=false;
   const isMain=e=>e.sender===getWindow()?.webContents && e.senderFrame===e.sender.mainFrame;
   ipcMain.handle('updates:check',async e=>{
     if(!isMain(e) || busy || process.platform!=='win32') throw Error('Unavailable');
+    offer=null;
     offer=await releases.check(app.getVersion(),platform);
     return offer;
   });
@@ -72,7 +110,7 @@ function registerUpdater(getWindow) {
         folder=await fs.mkdtemp(path.join(app.getPath('temp'),'Imposter-'));
         target=path.join(folder,'Imposter-Windows-Setup.exe');
       }
-      await download(asset,target,p=>{ if(!e.sender.isDestroyed()) e.sender.send('updates:progress',p) });
+      await download(asset,target,p=>{ if(!e.sender.isDestroyed()) e.sender.send('updates:progress',p) },transport(net));
       if (!isMain(e) || await shell.openPath(target)) throw Error('Launch failed');
       app.quit();
       return 'opened';
@@ -82,4 +120,4 @@ function registerUpdater(getWindow) {
     } finally { busy=false; }
   });
 }
-module.exports={download,registerUpdater};
+module.exports={download,registerUpdater,transport};

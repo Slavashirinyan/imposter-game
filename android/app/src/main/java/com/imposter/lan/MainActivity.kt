@@ -28,14 +28,31 @@ class MainActivity : Activity() {
         super.onCreate(state)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         web = WebView(this).apply {
+            setBackgroundColor(android.graphics.Color.rgb(39, 31, 24))
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             webChromeClient = WebChromeClient()
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-                    if (request.url.scheme == "https" && request.url.host == "appassets.androidplatform.net" && request.url.path in listOf("/index.html", "/dictionary.js", "/releases.js", "/beta3.js")) {
-                        val script = request.url.path != "/index.html"
-                        return WebResourceResponse(if (script) "application/javascript" else "text/html", "UTF-8", assets.open(request.url.path!!.drop(1)))
+                    val path = request.url.path.orEmpty()
+                    if (request.url.scheme == "https" && request.url.host == "appassets.androidplatform.net") {
+                        // Keep the application origin entirely local, including binary artwork and audio.
+                        val valid = path in listOf("/index.html", "/dictionary.js", "/releases.js", "/beta3.js") ||
+                            path.matches(Regex("/case/[a-zA-Z0-9_-]+[.](js|css|svg|png|woff2|ogg)"))
+                        val mime = when (path.substringAfterLast('.')) {
+                            "js" -> "application/javascript"
+                            "css" -> "text/css"
+                            "svg" -> "image/svg+xml"
+                            "png" -> "image/png"
+                            "woff2" -> "font/woff2"
+                            "ogg" -> "audio/ogg"
+                            else -> "text/html"
+                        }
+                        val encoding = if (mime in listOf("image/png","font/woff2","audio/ogg")) null else "UTF-8"
+                        if (valid) try {
+                            return WebResourceResponse(mime, encoding, assets.open(path.drop(1)))
+                        } catch (_: IOException) { /* Missing bundled resource. */ }
+                        return WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", emptyMap(), null)
                     }
                     return super.shouldInterceptRequest(view, request)
                 }
@@ -54,7 +71,7 @@ class MainActivity : Activity() {
         web.isVerticalScrollBarEnabled = false
         web.isHorizontalScrollBarEnabled = false
         val root = android.widget.FrameLayout(this)
-        root.setBackgroundColor(android.graphics.Color.rgb(29, 21, 48))
+        root.setBackgroundColor(android.graphics.Color.rgb(39, 31, 24))
         root.addView(web, android.widget.FrameLayout.LayoutParams(-1, -1))
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             root.setOnApplyWindowInsetsListener { _, insets ->
@@ -127,6 +144,12 @@ class MainActivity : Activity() {
         if (requestCode == AppUpdater.SETTINGS) updater.resumeInstall()
     }
     inner class Bridge {
+        @JavascriptInterface fun haptic() {
+            runOnUiThread {
+                if (active && web.hasWindowFocus()) web.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+            }
+        }
+
         @JavascriptInterface fun downloadApk(version: String, digest: String, bytes: Int) {
             runOnUiThread { if (active) updater.start(version, digest, bytes) }
         }

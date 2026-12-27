@@ -16,6 +16,7 @@ function setTheme(k){
   const pick=THEMES.find(t=>t[0]===k)||THEMES[0];
   document.documentElement.dataset.t=theme=pick[0];
   $('#tc').content=pick[2];
+  window.NativeLAN?.barStyle?.(theme==='paper'||theme==='archive');
   try{localStorage.setItem('theme',theme)}catch{}
   document.querySelectorAll('.palette button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===theme)));
 }
@@ -80,22 +81,27 @@ function syncMusic(){
 let frame=0,moveX=0,moveY=0,tiltOrigin;
 function movePoster(x,y){
   moveX=Math.min(1,Math.max(-1,x));moveY=Math.min(1,Math.max(-1,y));
-  if(!frame)frame=requestAnimationFrame(()=>{
-    frame=0;
+  if(!frame)frame=requestAnimationFrame(easePoster);
+}
+let px=0,py=0;
+function easePoster(){
+    px+=(moveX-px)*.24;py+=(moveY-py)*.24;
+    if(Math.abs(moveX-px)+Math.abs(moveY-py)>.03)frame=requestAnimationFrame(easePoster);
+    else frame=0;
     const art=$('#evidence');
-    if(art)art.style.transform=`translate3d(${moveX*5}px,${moveY*4}px,0) rotate(${moveX*.75}deg)`;
-  });
+    if(art)art.style.transform=`translate3d(${px*5}px,${py*4}px,0) rotate(${px*.75}deg)`;
 }
 function pointerMotion(e){
   if(e.pointerType==='mouse')movePoster(e.clientX/innerWidth*2-1,e.clientY/innerHeight*2-1);
 }
 function tiltMotion(e){
   if(!Number.isFinite(e.gamma)||!Number.isFinite(e.beta))return;
-  tiltOrigin||=e.beta;
+  tiltOrigin??=e.beta;
+  if(Math.abs(e.gamma/20-moveX)+Math.abs((e.beta-tiltOrigin)/25-moveY)<.07)return;
   movePoster(e.gamma/20,(e.beta-tiltOrigin)/25);
 }
 function refreshMotion(){
-  const enabled=!document.hidden&&!V&&$('#parallax').checked&&!reducedMotion.matches&&!document.documentElement.classList.contains('perfMotion');
+  const enabled=!document.hidden&&!V&&!document.documentElement.classList.contains('typing')&&$('#settingsSheet').hidden&&ov.hidden&&$('#parallax').checked&&!reducedMotion.matches&&!document.documentElement.classList.contains('perfMotion');
   const listen=enabled?'addEventListener':'removeEventListener';
   window[listen]('pointermove',pointerMotion);
   window[listen]('deviceorientation',tiltMotion);
@@ -156,3 +162,81 @@ function initCase(){
   reducedMotion.addEventListener?.('change',refreshMotion);
   window.addEventListener('blur',hideSecret);
 }
+
+// Reuse running timelines so dismissing an opening panel reverses at its current frame.
+function motionOff(){
+  return reducedMotion.matches||document.documentElement.classList.contains('perfMotion');
+}
+function animatePanel(el,opening,done){
+  const child=el.firstElementChild;
+  const prev=el.panelRun;
+  const current={child,animations:[]};
+  el.panelRun=current;
+  function finish(){
+    if(el.panelRun!==current)return;
+    el.panelRun=null;
+    done?.();
+    current.animations.forEach(a=>a.cancel());
+    refreshMotion();
+  }
+  if(motionOff()||!child||!child.animate){
+    prev?.animations.forEach(a=>a.cancel());
+    finish();return;
+  }
+  if(prev&&prev.child===child){
+    current.animations=prev.animations;
+    current.animations.forEach(a=>a.reverse());
+  }else{
+    prev?.animations.forEach(a=>a.cancel());
+    const opts={duration:185,easing:'cubic-bezier(.2,.7,.3,1)',fill:'both'};
+    current.animations=[
+      el.animate([{opacity:0},{opacity:1}],opts),
+      child.animate([{transform:'translateY(16px) scale(.984)'},{transform:'none'}],opts)
+    ];
+    if(!opening)current.animations.forEach(a=>{a.currentTime=opts.duration;a.reverse()});
+  }
+  current.animations[0].onfinish=finish;
+  refreshMotion();
+}
+
+let imeHeight=0;
+function placeNickname(){
+  const root=document.documentElement;
+  const field=$('#name');
+  const lift=imeHeight>0&&field===document.activeElement;
+  root.classList.toggle('typing',lift);
+  const row=field?.closest('.identity');
+  if(row){
+    if(!lift)row.style.removeProperty('--offset');
+    else{
+      const transform=getComputedStyle(row).transform;
+      const bottom=row.getBoundingClientRect().bottom-(transform==='none'?0:new DOMMatrix(transform).m42);
+      row.style.setProperty('--offset',Math.min(0,innerHeight-imeHeight-bottom-16)+'px');
+    }
+  }
+  refreshMotion();
+}
+window.caseInsets=(top,bottom,keyboard)=>{
+  const root=document.documentElement;
+  const css=px=>Math.round(px/devicePixelRatio);
+  imeHeight=keyboard>bottom?css(keyboard):0;
+  root.style.setProperty('--top',css(top)+'px');
+  root.style.setProperty('--bottom',css(bottom)+'px');
+  root.style.setProperty('--ime',imeHeight+'px');
+  root.classList.toggle('ime',imeHeight>0);
+  root.classList.add('edge');
+  placeNickname();
+  const active=document.activeElement;
+  if(imeHeight&&active.matches('input:not(#name),textarea')){
+    requestAnimationFrame(()=>{
+      if(active.getBoundingClientRect().bottom>innerHeight-imeHeight-10)
+        active.scrollIntoView({block:'center'});
+    });
+  }
+};
+document.addEventListener('focusin',placeNickname);
+document.addEventListener('focusout',()=>requestAnimationFrame(placeNickname));
+window.addEventListener('resize',()=>{if(imeHeight)placeNickname()});
+document.addEventListener('selectstart',ev=>{
+  if(!ev.target.closest?.('input,textarea,[contenteditable=true]'))ev.preventDefault();
+});

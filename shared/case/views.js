@@ -5,7 +5,19 @@ function changeMode(next) {
   if (V || netMode === next) return;
   netMode=next;
   saveCase('mode',next);
-  render();
+  const template=document.createElement('template');
+  lastHtml=menu();
+  template.innerHTML=lastHtml;
+  for(const b of document.querySelectorAll('[data-mode]')){
+    b.setAttribute('aria-pressed',String(b.dataset.mode===next));
+  }
+  for(const sel of ['.create','.enter','.extra']){
+    const fresh=template.content.querySelector(sel);
+    document.querySelector(sel).replaceWith(fresh);
+    if(sel==='.enter'&&!motionOff())fresh.animate([
+      {opacity:.35,transform:'translateX('+(next==='lan'?8:-8)+'px)'},{opacity:1,transform:'none'}
+    ],{duration:160,easing:'ease-out'});
+  }
   document.querySelector('[data-mode="'+next+'"]').focus({preventScroll:true});
 }
 function menu() {
@@ -53,7 +65,18 @@ function hideSecret() {
 }
 function turnCard(){
   if(!V?.in||['lobby','end'].includes(V.phase))return;
-  shown=!shown;cardAnim=1;render();
+  const previous=roleCard(V);
+  shown=!shown;
+  window.NativeLAN?.secure?.(shown);
+  lastSecure=shown;
+  const card=$('#card');
+  const next=roleCard(V);
+  card.outerHTML=next;
+  lastHtml=lastHtml.replace(previous,()=>next);
+  if(!motionOff())$('#card').animate([
+    {transform:'perspective(600px) rotateX('+(shown?'-38':'32')+'deg)',opacity:.55},
+    {transform:'none',opacity:1}
+  ],{duration:190,easing:'ease-out'});
   $('#card')?.focus({preventScroll:true});
 }
 function roleCard(v) {

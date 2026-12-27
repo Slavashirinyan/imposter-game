@@ -1,6 +1,6 @@
 # Who is the Impostor? · Beta v4
 
-**The Investigation Update** · `v0.3.0-beta.4` · Android and Windows · [Русская версия](docs/README_RU.md)
+**The Investigation Update** · `v0.3.1-beta.4` · Android and Windows · [Русская версия](docs/README_RU.md)
 
 A word game for 3–12 players. Most players see a secret word. Everyone gives a clue in turn, and the impostor tries to blend in. Discuss the clues and vote. A caught impostor can still win by guessing the word. In 12% of rounds everyone is an impostor and receives the same hint.
 

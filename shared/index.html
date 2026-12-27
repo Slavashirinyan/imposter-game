@@ -11,7 +11,7 @@
 </head>
 <body>
 <div id="buildVersion"><span id="versionLabel" aria-label="Версия приложения"></span> <span id="dictionaryStatus" role="status"></span></div>
-<main id="app"></main>
+<div id="topEdge" aria-hidden="true"></div><div id="bottomEdge" aria-hidden="true"></div><main id="app"></main>
 <button id="settingsBtn" onclick="openSettings()" aria-label="Настройки"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10 1h4l.7 2.7 1.9.8L19 3.1l2.8 2.8-1.4 2.4.8 2 2.3.5v3.5l-2.7.7-.7 1.7 1.2 2.3-2.8 2.8-2.2-1.3-1.8.7-.6 2.3H10l-.6-2.6-1.9-.8-2.3 1.3-2.8-2.8 1.3-2.3-.7-1.8-2.5-.6V10l2.7-.6.8-1.9-1.3-2.2 2.8-2.7L8 4l1.5-.6Z M16.4 12a4.4 4.4 0 1 0-8.8 0 4.4 4.4 0 1 0 8.8 0"/></svg></button>
 <div id="settingsSheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><section><div class="ch"><h2 id="settingsTitle">Настройки</h2><button class="alt" id="closePrefs" aria-label="Закрыть" onclick="closeSettings()">×</button></div>
 <h3>Оформление</h3><div id="settingsTheme"></div>
@@ -184,15 +184,25 @@ function ready(){
   return !!myName;
 }
 const links={};
-function showAnimated(e){clearTimeout(e.closeTimer);e.classList.remove('closing');e.hidden=false}
-function hideAnimated(e,done){if(e.hidden||e.classList.contains('closing'))return;e.classList.add('closing');e.closeTimer=setTimeout(()=>{e.hidden=true;e.classList.remove('closing');done?.()},(document.documentElement.classList.contains('perfMotion')||matchMedia('(prefers-reduced-motion: reduce)').matches)?0:240)}
+function showAnimated(e){
+  const reopening=e.classList.contains('closing');
+  if(!e.hidden&&!reopening)return;
+  e.hidden=false;
+  e.classList.remove('closing');
+  animatePanel(e,true);
+}
+function hideAnimated(e,done){
+  if(e.hidden||e.classList.contains('closing'))return;
+  e.classList.add('closing');
+  animatePanel(e,false,()=>{e.hidden=true;e.classList.remove('closing');done?.()});
+}
 function closeOv(){hideAnimated(ov,()=>ov.innerHTML='')}
 function closeNetworkPrompt(){if(!ov.querySelector('[data-dismissible],#pin'))closeOv()}
 let leaving=false,testRoom=false,testWord='',testTimer;
 function leaveRoom(){leaving=true;stopOnline();clearTimeout(testTimer);testRoom=false;testWord='';V=G=host=null;isHost=shown=false;for(const k of Object.keys(links))delete links[k];window.NativeLAN?.stop?.();closeOv();chatToggle(false);render();}
 function beginNetwork(){leaving=false;}
 
-function modal(html){showAnimated(ov);ov.innerHTML='<div class="box">'+html+'</div>'}
+function modal(html){ov.innerHTML='<div class="box">'+html+'</div>';showAnimated(ov)}
 function createLan(){if(!window.NativeLAN?.startHost)return toast('Для локальной игры откройте приложение');if(ready()){beginNetwork();modal('<h2>Создание комнаты…</h2><button class="alt" onclick="leaveRoom()">Назад</button>');NativeLAN.startHost()}}
 function joinLan(){if(!window.NativeLAN?.join)return toast('Для локальной игры откройте приложение');if(ready()){beginNetwork();modal('<h2>Поиск хоста…</h2><button class="alt" onclick="leaveRoom()">Назад</button>');NativeLAN.join()}}
 function joinManual(){if(!window.NativeLAN?.joinAddress)return toast('Для локальной игры откройте приложение');if(!ready())return;modal(`<h2>Подключение по IP</h2><input id="hostIp" placeholder="192.168.43.100"><button onclick="connectManual()">Подключиться</button><button class="alt" onclick="leaveRoom()">Назад</button>`)}

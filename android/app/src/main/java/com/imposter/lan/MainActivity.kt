@@ -24,6 +24,12 @@ class MainActivity : Activity() {
     private fun emit(event: String, value: String = "", id: String = "") {
         runOnUiThread { if(active) web.evaluateJavascript("window.lanEvent(${JSONObject.quote(event)},${JSONObject.quote(value)},${JSONObject.quote(id)})", null) }
     }
+    private var edgeInfo = ""
+    private fun sendInsets() {
+        if (active && edgeInfo.isNotEmpty()) {
+            web.evaluateJavascript("window.caseInsets && window.caseInsets($edgeInfo)", null)
+        }
+    }
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -33,6 +39,9 @@ class MainActivity : Activity() {
             settings.domStorageEnabled = true
             webChromeClient = WebChromeClient()
             webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView, url: String) {
+                    sendInsets()
+                }
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                     val path = request.url.path.orEmpty()
                     if (request.url.scheme == "https" && request.url.host == "appassets.androidplatform.net") {
@@ -66,8 +75,14 @@ class MainActivity : Activity() {
             }
             addJavascriptInterface(Bridge(), "NativeLAN")
         }
-        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        if (android.os.Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false)
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            window.setDecorFitsSystemWindows(false)
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
+            window.statusBarColor = android.graphics.Color.TRANSPARENT
+            window.navigationBarColor = android.graphics.Color.TRANSPARENT
+            window.isNavigationBarContrastEnforced = false
+            window.isStatusBarContrastEnforced = false
+        }
         web.isVerticalScrollBarEnabled = false
         web.isHorizontalScrollBarEnabled = false
         val root = android.widget.FrameLayout(this)
@@ -75,9 +90,14 @@ class MainActivity : Activity() {
         root.addView(web, android.widget.FrameLayout.LayoutParams(-1, -1))
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             root.setOnApplyWindowInsetsListener { _, insets ->
-                val safe = insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout() or android.view.WindowInsets.Type.ime())
-                root.setPadding(safe.left, safe.top, safe.right, safe.bottom)
-                web.requestLayout()
+                val safe = insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
+                val ime = insets.getInsets(android.view.WindowInsets.Type.ime()).bottom
+                root.setPadding(safe.left, 0, safe.right, 0)
+                val next = "${safe.top},${safe.bottom},$ime"
+                if (edgeInfo != next) {
+                    edgeInfo = next
+                    sendInsets()
+                }
                 android.view.WindowInsets.CONSUMED
             }
         } else {
@@ -144,6 +164,15 @@ class MainActivity : Activity() {
         if (requestCode == AppUpdater.SETTINGS) updater.resumeInstall()
     }
     inner class Bridge {
+        @JavascriptInterface fun barStyle(darkIcons: Boolean) {
+            if (android.os.Build.VERSION.SDK_INT >= 30) runOnUiThread {
+                if (active) {
+                    val flags = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                        android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                    window.insetsController?.setSystemBarsAppearance(if (darkIcons) flags else 0, flags)
+                }
+            }
+        }
         @JavascriptInterface fun haptic() {
             runOnUiThread {
                 if (active && web.hasWindowFocus()) web.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)

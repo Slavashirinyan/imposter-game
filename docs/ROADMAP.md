@@ -1,7 +1,14 @@
-# Roadmap
-- Alpha: UI, LAN, Android, Windows.
-- Beta v1: public repository, online + LAN, cross-platform, capture protection, Releases, Liquid Glass, all-impostors (12%).
-- Beta v2: authoritative Python backend, secret protection, optimization, external dictionaries/hints, notification permission on first launch, version always bottom-left.
-- Beta v3: automatic GitHub version check, consent before download/install, Android and Windows updates, signature/integrity checks.
-- RC: compatibility and stability testing.
-- Release: avatars, friends/invites, RU/EN/UZ, no known critical bugs.
+# Кто импостер? · Roadmap
+
+| Этап | Статус | Что входит |
+| --- | --- | --- |
+| Alpha | Завершён | Базовые правила и локальная игра |
+| Beta v1 | Выпущена | Android, Windows, онлайн-комнаты и LAN |
+| Beta v2 | Выпущена | Серверный Python-движок, личные карточки, оптимизация и словари |
+| Beta v3 | Выпущена | Автообновления из GitHub Releases и вход разработчика через Telegram |
+| **Beta v4 · The Investigation Update** | **Проверка сборок** | Детективное оформление, адаптивные экраны, четыре темы, подсказки, звук и виброотклик |
+| Следующие беты | В плане | Профили, аватары, друзья, приглашения без кода и переводы на английский и узбекский |
+| Pre-release | В плане | Проверка совместимости, обновлений и стабильности на реальных устройствах |
+| Release 1.0 | В плане | Стабильные сборки без известных критических ошибок |
+
+Рейтинговый подбор и MMR остаются идеями на будущее. Сначала нужны постоянные профили и достаточное число игроков.

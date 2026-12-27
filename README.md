@@ -1,30 +1,31 @@
-# Who is the Impostor? · Beta v3
+# Who is the Impostor? · Beta v4
 
-**v0.2.2-beta.3 · Android and Windows** · [Русская версия](docs/README_RU.md)
+**The Investigation Update** · `v0.3.0-beta.4` · Android and Windows · [Русская версия](docs/README_RU.md)
 
-> **Beta v3 is out. Next stop — Pre-release.**
->
-> We’ll start with player profiles. Custom avatars, friends, invites without room codes, and English and Uzbek translations are also on the roadmap.
+A word game for 3–12 players. Most players see a secret word. Everyone gives a clue in turn, and the impostor tries to blend in. Discuss the clues and vote. A caught impostor can still win by guessing the word. In 12% of rounds everyone is an impostor and receives the same hint.
 
-A word game for 3–12 players. Most players see the same secret word. The impostor has to blend in while everyone takes turns giving clues, then the group votes. In 12% of rounds, everyone is an impostor and receives the same hint.
+![The case file, voting and results screens in Russian](docs/Beta4.jpg)
 
-## Download Beta v3
+## What changed
 
-[Android APK](https://github.com/Slavashirinyan/imposter-game/releases/download/v0.2.2-beta.3/Imposter-Android.apk) · [Windows Setup](https://github.com/Slavashirinyan/imposter-game/releases/download/v0.2.2-beta.3/Imposter-Windows-Setup.exe) · [Windows Portable](https://github.com/Slavashirinyan/imposter-game/releases/download/v0.2.2-beta.3/Imposter-Windows-Portable.exe)
+- The menu is a detective’s desk. Pick Online or Local, enter your name and create or join a room. The game remembers your name and mode on this device.
+- Tap the sealed envelope to see your role. It closes when you change phase, open chat or settings, or leave the game window.
+- Follow clues in the case notes, pick a suspect on the ballot and see the final verdict with the word and the impostors.
+- Choose Classic, Night Shift, Noir or Archive in Settings. Motion, blur and automatic optimization remain adjustable. Music starts muted. Menu music, sound effects and Android haptics have separate controls.
+- Start with **How to play** in the menu. Two Easter eggs are hidden in the photos.
 
-**Upgrading from Beta v2?** Install Beta v3 manually. You’ll be able to download future updates from the game.
+## Install or update
 
-## What’s new in Beta v3
+[Published builds on GitHub Releases](https://github.com/Slavashirinyan/imposter-game/releases) · [Roadmap](docs/ROADMAP.md)
 
-- When you’re online, the game checks GitHub Releases at startup. Download the update right away or check again later in Settings.
-- A progress bar tracks the download. The game checks the file size and SHA-256 digest. Android also verifies the APK signature and asks you to confirm installation.
-- The developer panel now requires a one-time code from Telegram. You don’t need Telegram to play.
-- Two Easter eggs are hidden in the main menu. Keep an eye on the detective.
+Choose the Android APK, Windows Setup or Windows Portable from the release you want. The version above identifies the source tree. Downloadable files appear when a release is published. The interface currently uses Russian.
+
+Beta v3 and later check GitHub Releases on startup. You can also check in Settings. Downloads require confirmation and the app verifies the file before launching the installer. Telegram sign-in is for developer tools only.
 
 ## Play with friends
 
-- **LAN:** Connect the devices to the same Wi-Fi network or hotspot. One player hosts and accepts the others into the room. LAN works without internet access.
-- **Online:** Create a room and share its four-digit code. Friends can join from another network using the code and a nickname.
+- **LAN** — Connect the devices to the same Wi-Fi network or hotspot. One player hosts and accepts the others into the room. LAN works without internet access.
+- **Online** — Create a room and share its four-digit code. Friends can join from another network using the code and a nickname.
 
 The online server assigns roles, checks votes and runs the timers. Each player receives a personal view of the round, including the host. If the connection drops, the game tries to restore the same player and role. The room waits up to two minutes for a disconnected host.
 

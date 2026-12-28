@@ -44,6 +44,11 @@
     note.textContent='Проверяем GitHub Releases…';
     try {
       const current=native.version();
+      if(native.downloadApk && current.endsWith('-debug')) {
+        offer=null;
+        note.textContent='Тестовая сборка. Установите Imposter-Android.apk из GitHub Releases отдельно для автообновлений.';
+        return;
+      }
       offer=native.checkUpdates ? await native.checkUpdates() : await ImposterReleases.check(current,'android');
       if(!offer) {note.textContent='Установлена актуальная версия v'+current;return}
       note.textContent='Доступна версия v'+offer.version;

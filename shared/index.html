@@ -8,10 +8,13 @@
 <title>Кто импостер?</title>
 <link rel="stylesheet" href="case/dossier.css">
 <link rel="icon" href="case/mark.png">
+<link rel="stylesheet" href="case/profile.css">
 </head>
 <body>
 <div id="buildVersion"><span id="versionLabel" aria-label="Версия приложения"></span> <span id="dictionaryStatus" role="status"></span></div>
-<div id="topEdge" aria-hidden="true"></div><div id="bottomEdge" aria-hidden="true"></div><main id="app"></main>
+<div id="topEdge" aria-hidden="true"></div><div id="bottomEdge" aria-hidden="true"></div><button id="caseButton" onclick="Identity.open()" aria-label="Личное дело">Досье</button>
+<div id="caseSheet" class="sheet" role="dialog" aria-modal="true" aria-label="Личное дело" hidden><section></section></div>
+<main id="app"></main>
 <button id="settingsBtn" onclick="openSettings()" aria-label="Настройки"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10 1h4l.7 2.7 1.9.8L19 3.1l2.8 2.8-1.4 2.4.8 2 2.3.5v3.5l-2.7.7-.7 1.7 1.2 2.3-2.8 2.8-2.2-1.3-1.8.7-.6 2.3H10l-.6-2.6-1.9-.8-2.3 1.3-2.8-2.8 1.3-2.3-.7-1.8-2.5-.6V10l2.7-.6.8-1.9-1.3-2.2 2.8-2.7L8 4l1.5-.6Z M16.4 12a4.4 4.4 0 1 0-8.8 0 4.4 4.4 0 1 0 8.8 0"/></svg></button>
 <div id="settingsSheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><section><div class="ch"><h2 id="settingsTitle">Настройки</h2><button class="alt" id="closePrefs" aria-label="Закрыть" onclick="closeSettings()">×</button></div>
 <h3>Оформление</h3><div id="settingsTheme"></div>
@@ -105,6 +108,7 @@ function closeSettings(){hideAnimated($('#settingsSheet'));$('#settingsBtn').foc
 function loadPrefs(){try{$('#blurToggle').checked=localStorage.getItem('noBlur')==='true';$('#fontRange').value=localStorage.getItem('fontScale')||'100'}catch(e){}savePrefs()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#errorSheet').hidden)closeError();
  else if(!$('#loginSheet').hidden||!$('#updateSheet').hidden)return;
+ else if(!$('#caseSheet').hidden)Identity.close();
  else if(!$('#dev').hidden)devClose();
  else if(!$('#settingsSheet').hidden)closeSettings();
  else if(chatOpen)chatToggle(false);
@@ -317,7 +321,7 @@ function openOnline(o) {
   clearTimeout(o.retry);
   o.ready = false;
   o.timeout = setTimeout(() => ws.close(), 15000);
-  ws.onopen = () => ws.send(JSON.stringify({type:'auth', name:o.name, token:o.token, hostKey:o.hostKey, joinKey:o.joinKey}));
+  ws.onopen = () => ws.send(JSON.stringify({type:'auth', profile:Identity.token(), name:o.name, token:o.token, hostKey:o.hostKey, joinKey:o.joinKey}));
   ws.onmessage = e => {
     if (online !== o || ws !== o.ws) return;
     o.heard = Date.now();
@@ -363,7 +367,7 @@ function openOnline(o) {
     o.lostAt ||= Date.now();
     render();
     if ([4002,4003,4004].includes(e.code))
-      return onlineFail(o, 'Соединение с комнатой закрыто: ' + e.reason);
+      return onlineFail(o, ({profile_in_room:'Этот профиль уже в комнате.',profile_expired:'Сеанс профиля истёк. Откройте досье.',profile_unavailable:'Сервис профилей временно недоступен.'})[e.reason] || 'Соединение с комнатой закрыто: ' + e.reason);
     o.retryCount++;
     if (e.code === 1006 && o.retryCount === 1 && navigator.onLine) {
       const check = new AbortController();
@@ -418,6 +422,7 @@ function inspectDetective(icon) {
 </script>
 <script src="case/views.js"></script>
 <script src="case/effects.js"></script>
+<script src="case/identity.js"></script>
 <script>
 let lastHtml='',lastSecure=null;
 function render(){
@@ -448,6 +453,7 @@ function render(){
   }
 
   chatSync();
+  Identity.scene();
 }
 /* ---------- чат комнаты (лобби и игра, локалка и онлайн); живёт отдельно от экрана игры ---------- */
 let chatOpen=false,chatK=0,seenK=0;
@@ -476,6 +482,7 @@ function chatToggle(o){
   chatOpen=o;$('#chat').classList.toggle('open',o);updateChatViewport();
   if(o){const l=$('#clist');requestAnimationFrame(()=>l.scrollTop=l.scrollHeight)}
   chatSync();
+  Identity.scene();
 }
 function chatSend(){const e=$('#cmsg'),text=e.value.trim();if(!text)return;e.value='';send({t:'chat',text});e.focus()}
 function chatSync(){
@@ -581,6 +588,7 @@ render();
 
 syncDictionary();
 restoreSession();
+Identity.boot();
 try{document.getElementById("versionLabel").textContent="v"+NativeLAN.version()}catch(e){document.getElementById("versionLabel").textContent="Предпросмотр · Beta v4"}
 </script>
 <script src="releases.js"></script>

@@ -67,7 +67,8 @@ class MainActivity : Activity() {
                 }
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     val uri = request.url
-                    if (uri.scheme == "https" && uri.host in listOf("github.com", "t.me")) {
+                    if (uri.scheme == "https" && (uri.host in listOf("github.com", "t.me") ||
+                            uri.toString().matches(Regex("https://imposter-server-v2[.]imposter-64a7ce48[.]workers[.]dev/api/v5/open[?]state=[a-f0-9]{64}")))) {
                         runCatching { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri)) }
                     }
                     return true
@@ -163,7 +164,32 @@ class MainActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == AppUpdater.SETTINGS) updater.resumeInstall()
     }
+    private fun sessionKey(): java.security.Key {
+        val store = java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        store.getKey("case5", null)?.let { return it }
+        val generator = javax.crypto.KeyGenerator.getInstance("AES", "AndroidKeyStore")
+        generator.init(android.security.keystore.KeyGenParameterSpec.Builder("case5",
+            android.security.keystore.KeyProperties.PURPOSE_ENCRYPT or android.security.keystore.KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(android.security.keystore.KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(android.security.keystore.KeyProperties.ENCRYPTION_PADDING_NONE).build())
+        return generator.generateKey()
+    }
     inner class Bridge {
+        @JavascriptInterface fun readIdentity(): String = runCatching {
+            val data = java.io.File(noBackupFilesDir,"session5").readBytes()
+            val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(javax.crypto.Cipher.DECRYPT_MODE, sessionKey(), javax.crypto.spec.GCMParameterSpec(128,data,0,12))
+            String(cipher.doFinal(data,12,data.size-12), Charsets.UTF_8)
+        }.getOrDefault("")
+        @JavascriptInterface fun writeIdentity(value: String): Boolean = runCatching {
+            val file = java.io.File(noBackupFilesDir,"session5")
+            if (value.isEmpty()) return !file.exists() || file.delete()
+            require(value.matches(Regex("[a-f0-9]{64}")))
+            val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(javax.crypto.Cipher.ENCRYPT_MODE,sessionKey())
+            file.writeBytes(cipher.iv + cipher.doFinal(value.toByteArray(Charsets.UTF_8)))
+            true
+        }.getOrDefault(false)
+
         @JavascriptInterface fun barStyle(darkIcons: Boolean) {
             if (android.os.Build.VERSION.SDK_INT >= 30) runOnUiThread {
                 if (active) {

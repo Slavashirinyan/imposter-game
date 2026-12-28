@@ -1,12 +1,22 @@
-# Who is the Impostor? · Beta v4
+# Who is the Impostor? · Beta v5
 
-**The Investigation Update** · `v0.3.1-beta.4` · Android and Windows · [Русская версия](docs/README_RU.md)
+**The Identity Update** · `v0.4.0-beta.5` · Android and Windows · [Русская версия](docs/README_RU.md)
 
 A word game for 3–12 players. Most players see a secret word. Everyone gives a clue in turn, and the impostor tries to blend in. Discuss the clues and vote. A caught impostor can still win by guessing the word. In 12% of rounds everyone is an impostor and receives the same hint.
 
 ![The case file, voting and results screens in Russian](docs/Beta4.jpg)
 
-## What changed
+## Your case file
+
+Open **Досье** at the top left. Play without a profile, create a guest file on one device, or sign in with Google in the system browser. The first link keeps your guest ID and progress. If your Google account already has a file, the app asks before discarding guest progress. The two histories cannot be merged.
+
+- Choose one of eight portraits and four frames. Google-linked players can reserve a unique handle. Tap a lobby portrait to inspect the public card. You can hide yours in the editor.
+- See the last 20 credited games, wins by role, voting accuracy, streaks, XP and six achievements. These details stay private. LAN and anonymous play remain available without rewards.
+- Check sessions, sign out other devices or delete the profile from **Вход**. Guest access expires after 180 days or can be lost on reinstall. Link it beforehand.
+
+Profile features require the v5 server and Google sign-in requires operator configuration. [Privacy and scoring](docs/BETA5.md)
+
+## Playing the game
 
 - The menu is a detective’s desk. Pick Online or Local, enter your name and create or join a room. The game remembers your name and mode on this device.
 - Tap the sealed envelope to see your role. It closes when you change phase, open chat or settings, or leave the game window.

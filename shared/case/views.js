@@ -87,8 +87,8 @@ function roleCard(v) {
     <strong>${label}</strong><small>${hint}</small>${shown?'<small>Нажмите, чтобы скрыть</small>':''}</button>`;
 }
 const initials=p=>esc(([...p.name.trim()][0]||'?').toUpperCase());
-const dossier=(p,v)=>`<div class="person ${p.on?'':'off'}"><i aria-hidden="true">${initials(p)}</i><div>${esc(p.name)}
-    <small>${p.id===v.you?'Вы':p.id===0?'Ведущий':'Игрок'}${p.on?'':' · Нет связи'}</small></div></div>`;
+const dossier=(p,v)=>`<div class="person ${p.on?'':'off'}">${p.card?`<button class="peek5" aria-label="Открыть карточку игрока" onclick="Identity.peek(${Number(p.id)})">${Identity.portrait(p.card)}</button>`:`<i aria-hidden="true">${initials(p)}</i>`}<div>${esc(p.name)}
+    <small>${p.id===v.you?'Вы':p.id===0?'Ведущий':'Игрок'}${p.card?' · Ур. '+Number(p.card.level):''}${p.on?'':' · Нет связи'}</small></div></div>`;
 function block(title,body,cls=''){
   return `<section class="paper ${cls}"><h2>${title}</h2>${body}</section>`;
 }
@@ -140,7 +140,7 @@ function page(v) {
   const nm=id=>esc(v.players.find(p=>p.id===id)?.name??'?');
   let body;
   if(v.phase==='lobby')body=lobbyView(v);
-  else if(v.phase==='end')body=block('Дело закрыто',`<p class="verdict">${esc(v.result)}</p><div class="reveal">Слово<b>${esc(v.word)}</b>${v.imps.length>1?'Импостеры':'Импостер'}<b>${v.imps.map(nm).join(', ')}</b></div>`+(isHost?btn('Новый раунд','lobby()'):'<p>Ждём ведущего.</p>'),'outcome')+feed(v);
+  else if(v.phase==='end')body=block('Дело закрыто',`<p class="verdict">${esc(v.result)}</p><div id="award5" role="status"></div><div class="reveal">Слово<b>${esc(v.word)}</b>${v.imps.length>1?'Импостеры':'Импостер'}<b>${v.imps.map(nm).join(', ')}</b></div>`+(isHost?btn('Новый раунд','lobby()'):'<p>Ждём ведущего.</p>'),'outcome')+feed(v);
   else body=gameplay(v,nm);
   const add=isHost&&!online&&!testRoom?btn('Добавить по коду','addPlayer()','alt add'):'';
   const phase={lobby:'Лобби',play:'Допрос',vote:'Голосование',guess:'Версия',end:'Итоги'}[v.phase]||'Дело';

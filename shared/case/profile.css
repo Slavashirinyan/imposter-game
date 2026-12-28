@@ -1,0 +1,52 @@
+/* Case 005. Keep the archive in its own layer above the paper desk. */
+#caseButton{position:absolute;z-index:8;left:12px;top:calc(var(--top,0px) + 10px);width:auto;max-width:38vw;
+ display:flex;align-items:center;gap:8px;background:var(--page);color:var(--ink);
+ padding:5px 10px;text-align:left;box-shadow:1px 2px 6px #2916003a;transform:rotate(-2deg);
+ font:700 .85rem var(--mono);text-transform:none;letter-spacing:0}
+#caseButton span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#caseButton small{display:block;font-size:.72rem;color:var(--red);margin-top:2px}
+#caseButton .mug{width:30px}
+#caseSheet{z-index:32}
+#caseSheet section{width:min(100%,490px);padding:19px}
+#caseSheet .ch{border-bottom:1px solid var(--line);letter-spacing:.16em;font:13px var(--mono);padding-bottom:5px}
+#caseSheet .ch button{min-height:34px;height:34px;border:0;padding:0}
+#caseSheet nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:20px}
+#caseSheet nav button{min-height:39px;padding:3px 1px;font:700 clamp(11px,3vw,14px) var(--mono);text-transform:none;margin:0;border-width:1px}
+#caseSheet .passport{display:flex;align-items:center;gap:19px;padding-bottom:15px}
+#caseSheet .passport h2{margin:4px 0;font-size:1.7rem;text-transform:none}
+#caseSheet small{font:.77rem/1.25 var(--mono);color:var(--muted)}
+.mug{position:relative;display:inline-block;flex:none;width:39px;aspect-ratio:100/116;transform:rotate(-3deg);background:var(--page);border:3px solid var(--page);box-shadow:0 2px 5px #1b100963}
+.mug svg{display:block;width:100%;height:100%}
+.passport .mug{width:30%;max-width:115px;border-width:5px}
+.mug.f1{border-color:#b14432}.mug.f2{border-color:#afb9bf}.mug.f3{border-color:#d2a24d}
+.passport .mug:after{content:"";position:absolute;top:-10%;left:19%;width:63%;height:16%;background:#b497616b;transform:rotate(-5deg)}
+.emboss{font:700 1rem var(--title);text-transform:uppercase;color:var(--red);border:3px double currentColor;width:fit-content;padding:2px 7px;transform:rotate(-5deg);margin-top:8px}
+.grade{font:bold .92rem var(--mono);padding:13px 0;border-block:1px solid var(--line)}
+.grade progress{display:block;width:100%;height:8px;margin:8px 0;accent-color:var(--red)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:13px 4px;text-align:center;margin-top:16px}
+.stats b{display:block;font:700 1.25rem var(--title)}
+.stats small{font-size:.73rem}
+.faces{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:16px}
+.faces button{padding:6px;margin:0;background:none;border:2px solid transparent}
+.faces button[aria-pressed=true]{border-color:var(--red);background:var(--surface)}
+.faces .mug{width:100%}
+.record5{border-bottom:1px dashed var(--line);padding-block:10px;margin:0;font-size:.93rem}
+.record5 b,.note5,#award5{color:var(--red)}
+.note5:not(:empty),.google5{display:block;padding:10px 0 14px}
+#award5:not(:empty){font:bold 1rem var(--mono);margin-bottom:12px}
+@media(max-width:759px){
+ [data-phase=menu] .desk{padding-top:60px;--unit:min(1vw,.464vh,4.95px)}
+ #caseButton{font-size:13px;max-width:55vw}
+}
+@media(max-height:490px) and (orientation:landscape){
+ [data-phase=menu] .desk{padding-top:36px;--unit:min(.42vw,.66vh)}
+ #caseButton{top:calc(var(--top,0px) + 2px);padding:1px 6px;min-height:28px}
+ #caseButton small,#caseButton .mug{display:none}
+}
+@media(prefers-reduced-motion:no-preference){html:not(.perfMotion) .emboss{animation:punch .25s .16s backwards}}
+
+
+.person .peek5{flex:none;width:auto;height:auto;min-height:0;padding:0;background:none;margin:0;border:none;box-shadow:none;line-height:0}
+.peekFile5{text-align:center;margin:20px auto;overflow-wrap:anywhere}
+.peekFile5 .emboss{margin:auto}
+.passport>div{min-width:0;overflow-wrap:anywhere}

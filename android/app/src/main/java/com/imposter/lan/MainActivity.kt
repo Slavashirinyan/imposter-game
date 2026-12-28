@@ -32,6 +32,7 @@ class MainActivity : Activity() {
     }
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        acceptOAuth(intent)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         web = WebView(this).apply {
             setBackgroundColor(android.graphics.Color.rgb(39, 31, 24))
@@ -173,7 +174,33 @@ class MainActivity : Activity() {
             .setBlockModes(android.security.keystore.KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(android.security.keystore.KeyProperties.ENCRYPTION_PADDING_NONE).build())
         return generator.generateKey()
     }
+    private val loginResult = java.util.concurrent.atomic.AtomicReference("")
+    private fun acceptOAuth(incoming: android.content.Intent) {
+        if (incoming.action != android.content.Intent.ACTION_VIEW) return
+        val uri = incoming.data ?: return
+        if (uri.scheme != packageName || uri.authority != "oauth") return
+        val path = uri.encodedPath ?: return
+        if (!Regex("/[a-f0-9]{64}/[a-f0-9]{64}").matches(path)) return
+        loginResult.set(path.drop(1))
+        incoming.data = null
+    }
+    override fun onNewIntent(incoming: android.content.Intent) {
+        super.onNewIntent(incoming)
+        acceptOAuth(incoming)
+        if (::web.isInitialized) web.evaluateJavascript("window.dispatchEvent(new Event('oauth-ready'))", null)
+    }
     inner class Bridge {
+        @JavascriptInterface fun oauth(op: String, state: String): String {
+            if (op == "take") return loginResult.getAndSet("")
+            if (op == "cancel") loginResult.set("")
+            if (op == "begin") return packageName
+            if (op != "open" || !Regex("[a-f0-9]{64}").matches(state)) return ""
+            val url = "https://imposter-server-v2.imposter-64a7ce48.workers.dev/api/v5/open?state=" + state
+            runOnUiThread {
+                runCatching { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
+            }
+            return "ok"
+        }
         @JavascriptInterface fun readIdentity(): String = runCatching {
             val data = java.io.File(noBackupFilesDir,"session5").readBytes()
             val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")

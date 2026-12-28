@@ -83,10 +83,7 @@ const Identity=(()=>{
  }
  function content(){
   if(tab==='code'&&pending?.conflict)return `<h2>Уже есть досье</h2><p>Этот аккаунт Google уже связан с другим досье. Если продолжить, гостевое досье и его прогресс будут удалены. Объединить опыт нельзя.</p>${action('replace','Удалить гостя и войти')}${action('cancel','Оставить гостевое досье')}`;
-  if(tab==='code'&&pending)return `<h2>Вход через Google</h2><p>Откройте браузер, выберите аккаунт и вернитесь с кодом. Сверьте номер запроса <b>${esc(pending.state.slice(-6))}</b>.</p>
-  <a class="google5" href="${api}open?state=${pending.state}">Продолжить в браузере ↗</a>
-  <input id="pin5" inputmode="numeric" type="password" autocomplete="off" maxlength="8" placeholder="8 цифр">
-  ${action('finish','Подтвердить','')}${action('cancel','Отмена')}`;
+  if(tab==='code'&&pending)return `<h2>Вход через Google</h2><p>Выберите аккаунт в браузере. Игра откроется автоматически. Если браузер попросит разрешение, нажмите «Открыть».</p>${action('cancel','Отменить вход')}`;
   if(!p)return `<h2>Личное дело</h2><p>Войдите через Google для переноса досье между устройствами или заведите гостевое досье на этом устройстве.</p>
   <p class="mut">Гостевой вход действует 180 дней. Привяжите Google до истечения срока или переустановки игры, чтобы сохранить прогресс.</p>
   <p class="mut">На сервере хранятся профиль, статистика и 20 последних результатов. Для обычной игры учётная запись не требуется.</p>
@@ -106,7 +103,34 @@ const Identity=(()=>{
   body.innerHTML=`<div class="ch"><b>АРХИВ / 05</b>${action('close','×')}</div><div role="status" class="note5">${esc(message||(offline?'Офлайн · сохранённая копия':''))}</div>${content()}`;
   body.scrollTop=0;
  }
- function close(){hideAnimated(sheet)}
+ const saved='case.login.once';
+ function cancel(){
+  pending=null;tab='file';
+  try{localStorage.removeItem(saved)}catch{}
+  native?.oauth?.('cancel','');
+ }
+ function close(){if(pending&&!busy)cancel();hideAnimated(sheet)}
+ let receiving=false;
+ async function receive(){
+  if(!native?.oauth||receiving)return;
+  if(busy){setTimeout(receive,250);return}
+  receiving=true;
+  try{
+   const result=await native.oauth('take','');
+   if(!result||!pending||pending.conflict||V||busy)return;
+   const [state,code]=result.split('/');
+   if(state!==pending.state||!/^[a-f0-9]{64}$/.test(code))return;
+   busy=true;message='Открываем досье…';draw();
+   try{
+    const reply=await call('finish',{state,code,verifier:pending.verifier});
+    if(reply.conflict){pending={...pending,code,conflict:true};tab='code'}
+    else cancel();
+    message='';
+   }catch(e){cancel();message='Не удалось завершить вход. Начните заново из игры.'}
+   finally{busy=false;draw()}
+  }finally{receiving=false}
+ }
+
  function open(){
   if(V||online)return;
   message='';tab=pending?'code':'file';
@@ -152,7 +176,7 @@ const Identity=(()=>{
   const btn=e.target.closest('button');
   if(!btn)return;
   const id=btn.dataset.do;
-  if(id==='close')return close();
+  if(id==='close')return busy&&pending?undefined:close();
   if(busy)return;
   if(btn.dataset.face!==undefined){
    selected=Number(btn.dataset.face);
@@ -162,18 +186,26 @@ const Identity=(()=>{
   message='';
   if(['file','edit','history','medals','devices','delete','cancel'].includes(id)){
    if(id==='edit'){selected=p.avatar;frame=p.frame}
-   if(id==='cancel'){pending=null;tab='file'}else tab=id;
+   if(id==='cancel'){cancel()}else tab=id;
    draw();return;
   }
   busy=true;btn.disabled=true;body.querySelector('.note5').textContent='Подождите…';
   try{
    if(id==='guest')await call('guest',{name:$('#name').value.trim()||'Гость'});
-   if(id==='start'){pending=await call('start');tab='code'}
-   if(id==='finish'||id==='replace'){
-    const code=id==='replace'?pending.code:$('#pin5').value.trim();
-    const reply=await call('finish',{state:pending.state,verifier:pending.verifier,code,replace:id==='replace'});
-    if(reply.conflict){pending={...pending,code,conflict:true};draw();return}
-    pending=null;tab='file';
+   if(id==='start'){
+    const back=await native.oauth('begin','');
+    if(!back)throw Error('Не удалось подготовить возврат в игру.');
+    const info=await call('start',{back});
+    if(info.back!==back)throw Error('Сначала обновите сервер входа.');
+    pending={...info,until:Date.now()+780000};tab='code';
+    if(device==='Android')localStorage.setItem(saved,JSON.stringify(pending));
+    draw();
+    if(!await native.oauth('open',pending.state))throw Error('Не удалось открыть браузер.');
+   }
+   if(id==='replace'){
+    const {state,verifier,code}=pending;
+    await call('finish',{state,verifier,code,replace:true});
+    cancel();
    }
    if(id==='save'){
     await call('edit',{name:$('#nick5').value,handle:$('#tag5')?.value,avatar:selected,frame,visible:$('#show5').checked});
@@ -187,6 +219,7 @@ const Identity=(()=>{
    }
    draw();
   }catch(err){
+   if(id==='start'||id==='replace'){cancel();draw()}
    message=err instanceof TypeError||err.name==='AbortError'?'Не удалось связаться с сервером':err.message;
    if(!key&&tab!=='code')draw();
    body.querySelector('.note5').textContent=message;
@@ -201,7 +234,16 @@ const Identity=(()=>{
     p=JSON.parse(localStorage.getItem('case.profile5')||'null');
    }
   }catch{}
-  compact();if(key)sync();
+  native?.onOAuth?.(receive);
+  window.addEventListener('oauth-ready',receive);
+  window.addEventListener('focus',receive);
+  if(device==='Android')try{
+   const old=JSON.parse(localStorage.getItem(saved));
+   if(old?.until>Date.now()&&/^[a-f0-9]{64}$/.test(old.state)&&/^[a-f0-9]{64}$/.test(old.verifier)){
+    pending=old;open()
+   }else localStorage.removeItem(saved)
+  }catch{}
+  compact();receive();if(key&&!pending)sync();
  }
  return {boot,open,close,portrait,scene,peek,token:()=>key||undefined};
 })();

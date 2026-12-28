@@ -38,3 +38,54 @@ let roundProc, roundPending=[], roundBuffer='';
 function roundFail(){for(const e of roundPending.splice(0))e.returnValue=JSON.stringify({ok:false,error:'Python backend unavailable'});roundProc=null;roundBuffer='';}
 ipcMain.on('round',(e,raw)=>{try{if(!roundProc){const exe=path.join(app.isPackaged?process.resourcesPath:path.join(__dirname,'..'),'backend','round-engine.exe');roundProc=spawn(exe,[],{windowsHide:true,stdio:['pipe','pipe','ignore']});roundProc.stdout.setEncoding('utf8');roundProc.stdout.on('data',chunk=>{roundBuffer+=chunk;let i;while((i=roundBuffer.indexOf('\n'))>=0){const line=roundBuffer.slice(0,i);roundBuffer=roundBuffer.slice(i+1);const ev=roundPending.shift();if(ev)ev.returnValue=line;}});roundProc.on('error',roundFail);roundProc.on('exit',roundFail);roundProc.stdin.on('error',roundFail);}roundPending.push(e);roundProc.stdin.write(raw+'\n');}catch{roundFail();e.returnValue=JSON.stringify({ok:false,error:'Python backend unavailable'});}});
 app.on('before-quit',()=>roundProc?.kill());
+
+// One ephemeral loopback listener. Never pass session tokens through the browser.
+let authListener, authTimer, authState, authResult='';
+function stopAuth(){
+ clearTimeout(authTimer);
+ authState=null;
+ const server=authListener;
+ authListener=null;
+ if(server){server.close();server.closeAllConnections()}
+}
+ipcMain.handle('oauth5',async(e,op,state)=>{
+ if(!win||win.isDestroyed()||e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame||!e.senderFrame.url.startsWith('file:'))return false;
+ if(op==='take'){const v=authResult;authResult='';return v}
+ if(op==='begin'){
+  stopAuth();authResult='';
+  return new Promise(resolve=>{
+   const listener=authListener=require('node:http').createServer((req,res)=>{
+    res.setHeader('Cache-Control','no-store');
+    res.setHeader('Referrer-Policy','no-referrer');
+    res.setHeader('Connection','close');
+    const match=/^\/oauth\/([a-f0-9]{64})\/([a-f0-9]{64})$/.exec(req.url);
+    if(listener!==authListener||req.method!=='GET'||req.headers.host!=='127.0.0.1:'+listener.address().port||!match||match[1]!==authState){
+     res.writeHead(404);res.end();return
+    }
+    authState=null;authResult=match[1]+'/'+match[2];
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
+    res.end('<meta charset="utf-8"><script>history.replaceState(null,"","/")</script><body style="background:#231c17;color:#ffedcc;padding:10%;font:20px sans-serif">Ответ передан в игру. Эту вкладку можно закрыть.</body>');
+    listener.close();clearTimeout(authTimer);authListener=null;
+    if(win&&!win.isDestroyed()){
+     if(win.isMinimized())win.restore();
+     win.show();win.focus();win.webContents.send('oauth-ready')
+    }
+   });
+   listener.on('error',()=>{if(listener===authListener)stopAuth();resolve(false)});
+   listener.listen(0,'127.0.0.1',()=>{
+    if(listener!==authListener)return resolve(false);
+    authTimer=setTimeout(stopAuth,13*60000);
+    resolve(String(listener.address().port))
+   })
+  })
+ }
+ if(op==='cancel'){stopAuth();authResult='';return true}
+ if(op==='open'&&authListener&&/^[a-f0-9]{64}$/.test(state)){
+  authState=state;
+  await shell.openExternal('https://imposter-server-v2.imposter-64a7ce48.workers.dev/api/v5/open?state='+state);
+  return true
+ }
+ return false
+});
+app.on('before-quit',stopAuth);
+

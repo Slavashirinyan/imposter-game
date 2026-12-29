@@ -1,10 +1,30 @@
-# Who is the Impostor? · Beta v5
+# Who is the Impostor? · Beta v6
 
-**The Identity Update** · `v0.4.1-beta.5` · Android and Windows · [Русская версия](docs/README_RU.md)
+[Русский](docs/README_RU.md) · **Android + Windows** · 3–12 · LAN + Online
+
+<!-- news -->
+**v0.5.0-beta.6** · Learn both roles in Case 000, find friends and invite them straight into your lobby.
+<!-- end -->
+
+[**Download**](https://github.com/Slavashirinyan/imposter-game/releases) · [Roadmap](docs/ROADMAP.md) · [Changelog](./CHANGELOG.md)
+
+![Beta v6](docs/Beta6.jpg)
 
 A word game for 3–12 players. Most players see a secret word. Everyone gives a clue in turn, and the impostor tries to blend in. Discuss the clues and vote. A caught impostor can still win by guessing the word. In 12% of rounds everyone is an impostor and receives the same hint.
 
-![The case file, voting and results screens in Russian](docs/Beta4.jpg)
+## First assignment
+
+Open **Настройки → Пройти обучение** to play seven short chapters with four bots. Try both roles offline and resume from a chapter boundary. Practice earns no XP.
+
+1. Sign in through **Досье** to use friend invitations.
+2. Select **Друзья**, search by ID or exact @handle and send a request.
+3. In the online lobby choose **Пригласить друзей**. Your friend has two minutes to accept in the open game.
+
+Control requests, block users, hide presence and choose an achievement in the directory. Friends can view your optional 32 × 32 portrait when your card is visible. Lobbies use the standard avatar.
+
+**Газета** stores past issues offline. Editorial notices refresh online. Disable automatic opening in Settings. The game interface is currently in Russian.
+
+Choose Imposter-Android.apk on Android or Setup / Portable on Windows. Debug APKs from Actions install separately.
 
 ## Your case file
 
@@ -14,7 +34,7 @@ Open **Досье** at the top left. Play without a profile, create a guest file
 - See the last 20 credited games, wins by role, voting accuracy, streaks, XP and six achievements. These details stay private. LAN and anonymous play remain available without rewards.
 - Check sessions, sign out other devices or delete the profile from **Вход**. Guest access expires after 180 days or can be lost on reinstall. Link it beforehand.
 
-Profile features require the v5 server and Google sign-in requires operator configuration. [Privacy and scoring](docs/BETA5.md)
+Profile features require the v6 server and Google sign-in requires operator configuration. [Privacy and scoring](docs/BETA5.md)
 
 ## Playing the game
 

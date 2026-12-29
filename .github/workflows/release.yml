@@ -14,7 +14,9 @@ jobs:
         with: {node-version: '22'}
       - name: Check updates and release version
         run: |
-          node --test tests/beta3.test.cjs
+          node tools/news.cjs
+          git diff --exit-code -- README.md docs/README_RU.md shared/news/editions.js CHANGELOG.md docs/RELEASE.md
+          node --test tests/*.test.cjs
           node --check shared/beta3.js
           node --check windows/preload.js
           node --check windows/main.js
@@ -75,6 +77,7 @@ jobs:
     needs: [android, windows]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: {path: release, merge-multiple: true}
       - uses: softprops/action-gh-release@v2
@@ -82,5 +85,5 @@ jobs:
           prerelease: true
           draft: true
           name: '${{ github.ref_name }} | Кто импостер?'
-          generate_release_notes: true
+          body_path: docs/RELEASE.md
           files: release/*

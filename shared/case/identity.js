@@ -29,7 +29,7 @@ const Identity=(()=>{
   try{if(native?.writeIdentity?.(key)!==true&&key)toast('Сеанс сохранён только до закрытия игры')}catch{toast('Не удалось сохранить вход на устройстве')}
  }
  function clear(){
-  save('');p=pending=null;tab='file';offline=false;lastSync=0;compact();
+  save('');p=pending=null;queueMicrotask(()=>Bureau.scene());tab='file';offline=false;lastSync=0;compact();
   try{localStorage.removeItem('case.profile5')}catch{}
  }
  function update(profile){
@@ -40,7 +40,7 @@ const Identity=(()=>{
   if(name&&document.activeElement!==name&&(!name.value||name.value===myName)){
     myName=p.nickname;name.value=myName;saveCase('name',myName);
   }
-  compact();
+  compact();queueMicrotask(()=>Bureau.scene());
  }
  async function call(route,data={}){
   const session=key,abort=new AbortController(),timer=setTimeout(()=>abort.abort(),12000);
@@ -61,7 +61,7 @@ const Identity=(()=>{
   const user=V.players.find(x=>x.id===id),card=user?.card;
   if(!card)return;
   modal(`<div class="passport peekFile5"><small>ДЕЛО № ${pad(Number(card.id))}</small><p>${portrait(card)}</p><h2>${esc(user.name)}</h2>
-   ${card.handle?'@'+esc(card.handle):''}<p>${rank(card.level)} · Ур. ${Number(card.level)}</p>
+   ${card.handle?'@'+esc(card.handle):''}${Bureau.extras(card)}<p>${rank(card.level)} · Ур. ${Number(card.level)}</p>
    <div class="emboss">${esc(labels[card.badge]||'Гостевой профиль')}</div></div><button onclick="closeOv()">Закрыть</button>`);
  }
  function dossier(){
@@ -70,14 +70,14 @@ const Identity=(()=>{
   <div class="grade">${rank(n)} · Ур. ${n}<progress max="1000" value="${n===100?1000:p.xp%1000}"></progress><small>${n===100?'Высший уровень':p.xp%1000+' / 1000 XP'} · Всего ${p.xp} XP</small></div>
   <div class="stats">${[['Матчей',p.games],['Побед',p.wins],['Поражений',p.games-p.wins-p.draws],['Мирный',percent(p.wins-p.impWins,p.games-p.impGames-p.draws)],['Импостер',percent(p.impWins,p.impGames)],['Точность',percent(p.correct,p.votes)],['Угадано',p.guessed],['Серия / рекорд',p.streak+' / '+p.best],['Минут',Math.floor(p.duration/60000)]].map(([t,x])=>`<div><b>${esc(x)}</b><small>${t}</small></div>`).join('')}</div>
   <p class="mut">Учитываются завершённые онлайн-партии с голосом, от 20 секунд и трёх разных профилей. Раунды «Все импостеры» · ${p.draws}.</p>
-  ${action('edit','Изменить профиль')}${p.linked?'':action('start','Привязать Google','')}`;
+  ${p.linked?Bureau.extras({...p,title:p.alias||p.title,created:null,games:null}):''}${p.linked?action('more','Титул, фото и приватность'):''}${action('edit','Изменить профиль')}${p.linked?'':action('start','Привязать Google','')}`;
  }
  function editor(){
   return `<label>Имя<input id="nick5" maxlength="16" value="${esc(p.nickname)}"></label>
   ${p.linked?`<label>Юзернейм<input id="tag5" maxlength="20" placeholder="username" value="${esc(p.handle||'')}"></label>`:''}
   <h3>Фотография</h3><div class="faces">${label.map((name,i)=>`<button title="${name}" aria-label="${name}" aria-pressed="${selected===i}" data-face="${i}">${portrait({avatar:i,frame})}</button>`).join('')}</div>
-  <label>Рамка<select id="border5">${['Бумага','Киноварь','Серебро · ур. 2','Золото · ур. 5'].map((x,i)=>`<option value="${i}" ${frame===i?'selected':''} ${p.xp<[0,0,1000,4000][i]?'disabled':''}>${x}</option>`).join('')}</select></label>
-  <p class="mut">В карточке видны номер, юзернейм, портрет, печать и уровень. История и статистика доступны только вам.</p>
+  <label>Рамка<select id="border5">${['Бумага','Киноварь','Серебро · ур. 2','Золото · ур. 5','Лавры · 10 побед','Архив · 100 игр'].map((x,i)=>`<option value="${i}" ${frame===i?'selected':''} ${(i===4?p.wins<10:i===5?p.games<100:p.xp<[0,0,1000,4000][i])?'disabled':''}>${x}</option>`).join('')}</select></label>
+  <p class="mut">В карточке видны номер, юзернейм, портрет, печать и уровень. История остаётся личной. Видимость побед настраивается отдельно.</p>
   <label class="settingRow">Показывать карточку в лобби<input type="checkbox" id="show5" ${p.visible?'checked':''}></label>
   ${action('save','Сохранить','')}${action('file','Назад')}`;
  }
@@ -92,7 +92,7 @@ const Identity=(()=>{
   if(tab==='delete')return `<h2>Удалить досье?</h2><p>Профиль, вся статистика и сеансы на всех устройствах будут удалены без возможности восстановления. Введите УДАЛИТЬ.</p><input id="confirm5" autocomplete="off">${action('erase','Удалить навсегда','')}${action('file','Отмена')}`;
   const nav=`<nav>${[['file','Досье'],['history','Матчи'],['medals','Награды'],['devices','Вход']].map(([k,t])=>action(k,t,k===tab?'':'alt')).join('')}</nav>`;
   if(tab==='history')return nav+'<h3>Последние 20 партий</h3>'+((p.history||[]).map(m=>`<p class="record5">${date(m.at)} · ${m.role==='all'?'Все импостеры':(m.role==='imp'?'Импостер':'Мирный')+(m.won?' · Победа':' · Поражение')} <b>+${m.xp} XP</b></p>`).join('')||'<p>Нет доступных записей.</p>');
-  if(tab==='medals')return nav+medals.map(([t,x],i)=>`<p class="record5"><b>${p.achievements.includes(i)?'★':'○'} ${t}</b><br><small>${x}</small></p>`).join('');
+  if(tab==='medals')return nav+'<p class="record5">'+([0,1,2,3,4,5].every(i=>readCase('lesson'+i,''))?'★':'○')+' Первое расследование · обучение на этом устройстве</p>'+medals.map(([t,x],i)=>`<p class="record5"><b>${p.achievements.includes(i)?'★':'○'} ${t}</b><br><small>${x}</small></p>`).join('');
   if(tab==='devices')return nav+'<h3>Активные сеансы</h3>'+ (p.devices||[]).map(d=>`<div class="record5">${esc(d.device)} · ${date(d.started)}${d.sid===p.sid?' · Здесь':action('revoke-'+d.sid,'Завершить')}</div>`).join('')+
    (p.linked?action('logout','Выйти на этом устройстве'):`<p>Гостевой доступ до ${date(p.expires)}. Для переноса досье привяжите Google.</p>`+action('start','Привязать Google'))+action('delete','Удалить досье');
   return nav+dossier();
@@ -100,7 +100,7 @@ const Identity=(()=>{
  function draw(){
   compact();
   if(sheet.hidden)return;
-  body.innerHTML=`<div class="ch"><b>АРХИВ / 05</b>${action('close','×')}</div><div role="status" class="note5">${esc(message||(offline?'Офлайн · сохранённая копия':''))}</div>${content()}`;
+  body.innerHTML=`<div class="ch"><b>АРХИВ / 06</b>${action('close','×')}</div><div role="status" class="note5">${esc(message||(offline?'Офлайн · сохранённая копия':''))}</div>${content()}`;
   body.scrollTop=0;
  }
  const saved='case.login.once';
@@ -139,7 +139,7 @@ const Identity=(()=>{
  }
  async function sync(match){
   if(!key||busy)return;
-  const before=p?.achievements||[];
+  const oldLevel=p?level(p):1;const before=p?.achievements||[];
   busy=true;
   try{
    await call('me');
@@ -147,7 +147,7 @@ const Identity=(()=>{
     const award=p.history.find(m=>m.match===match);
     if(award){
      const found=p.achievements.filter(i=>!before.includes(i)).map(i=>medals[i][0]);
-     toast('+'+award.xp+' XP'+(found.length?' · '+found.join(', '):''));
+     toast((level(p)>oldLevel?'Новый уровень '+level(p)+' · ':'')+'+'+award.xp+' XP'+(found.length?' · '+found.join(', '):''));
     }
    }
   }catch(e){offline=!!key;message=offline?'Нет связи · сохранённая копия':e.message}
@@ -176,6 +176,7 @@ const Identity=(()=>{
   const btn=e.target.closest('button');
   if(!btn)return;
   const id=btn.dataset.do;
+  if(id==='more'){close();Bureau.profile();return}
   if(id==='close')return busy&&pending?undefined:close();
   if(busy)return;
   if(btn.dataset.face!==undefined){
@@ -245,5 +246,5 @@ const Identity=(()=>{
   }catch{}
   compact();receive();if(key&&!pending)sync();
  }
- return {boot,open,close,portrait,scene,peek,token:()=>key||undefined};
+ return {profile:()=>p,boot,open,close,portrait,scene,peek,token:()=>key||undefined};
 })();

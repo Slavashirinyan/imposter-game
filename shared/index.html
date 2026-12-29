@@ -9,15 +9,20 @@
 <link rel="stylesheet" href="case/dossier.css">
 <link rel="icon" href="case/mark.png">
 <link rel="stylesheet" href="case/profile.css">
-</head>
+<link rel="stylesheet" href="case/social.css"></head>
 <body>
 <div id="buildVersion"><span id="versionLabel" aria-label="Версия приложения"></span> <span id="dictionaryStatus" role="status"></span></div>
 <div id="topEdge" aria-hidden="true"></div><div id="bottomEdge" aria-hidden="true"></div><button id="caseButton" onclick="Identity.open()" aria-label="Личное дело">Досье</button>
 <div id="caseSheet" class="sheet" role="dialog" aria-modal="true" aria-label="Личное дело" hidden><section></section></div>
 <main id="app"></main>
-<button id="settingsBtn" onclick="openSettings()" aria-label="Настройки"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10 1h4l.7 2.7 1.9.8L19 3.1l2.8 2.8-1.4 2.4.8 2 2.3.5v3.5l-2.7.7-.7 1.7 1.2 2.3-2.8 2.8-2.2-1.3-1.8.7-.6 2.3H10l-.6-2.6-1.9-.8-2.3 1.3-2.8-2.8 1.3-2.3-.7-1.8-2.5-.6V10l2.7-.6.8-1.9-1.3-2.2 2.8-2.7L8 4l1.5-.6Z M16.4 12a4.4 4.4 0 1 0-8.8 0 4.4 4.4 0 1 0 8.8 0"/></svg></button>
+<div id="tools6"><button id="friends6" onclick="Bureau.friends()">Друзья</button><button id="gazette6" onclick="Bureau.news()">Газета</button></div>
+<div id="bureau" class="sheet" hidden role="dialog" aria-modal="true" aria-label="Отдел расследований"><section></section></div>
+<button id="settingsBtn"  onclick="openSettings()" aria-label="Настройки"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10 1h4l.7 2.7 1.9.8L19 3.1l2.8 2.8-1.4 2.4.8 2 2.3.5v3.5l-2.7.7-.7 1.7 1.2 2.3-2.8 2.8-2.2-1.3-1.8.7-.6 2.3H10l-.6-2.6-1.9-.8-2.3 1.3-2.8-2.8 1.3-2.3-.7-1.8-2.5-.6V10l2.7-.6.8-1.9-1.3-2.2 2.8-2.7L8 4l1.5-.6Z M16.4 12a4.4 4.4 0 1 0-8.8 0 4.4 4.4 0 1 0 8.8 0"/></svg></button>
 <div id="settingsSheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><section><div class="ch"><h2 id="settingsTitle">Настройки</h2><button class="alt" id="closePrefs" aria-label="Закрыть" onclick="closeSettings()">×</button></div>
-<h3>Оформление</h3><div id="settingsTheme"></div>
+<button onclick="Bureau.lessons()">Пройти обучение</button>
+<label>Газета при обновлении<select id="autoPaper"><option value="1">Открывать</option><option value="0">Только вручную</option></select></label>
+<label>Подсказки в партии<select id="tips6"><option value="auto">Первые три партии</option><option value="1">Всегда</option><option value="0">Никогда</option></select></label>
+<label>Свечение портретов<select id="glow6"><option value="full">Обычное</option><option value="dim">Слабое</option><option value="off">Выключено</option></select></label><h3>Оформление</h3><div id="settingsTheme"></div>
 <h3>Звук и отклик</h3>
 <label for="scoreVolume">Музыка меню <output id="scoreLevel"></output></label>
 <input type="range" id="scoreVolume" min="0" max="100" step="5" value="0">
@@ -108,6 +113,7 @@ function closeSettings(){hideAnimated($('#settingsSheet'));$('#settingsBtn').foc
 function loadPrefs(){try{$('#blurToggle').checked=localStorage.getItem('noBlur')==='true';$('#fontRange').value=localStorage.getItem('fontScale')||'100'}catch(e){}savePrefs()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#errorSheet').hidden)closeError();
  else if(!$('#loginSheet').hidden||!$('#updateSheet').hidden)return;
+ else if(!$('#bureau').hidden)Bureau.close();
  else if(!$('#caseSheet').hidden)Identity.close();
  else if(!$('#dev').hidden)devClose();
  else if(!$('#settingsSheet').hidden)closeSettings();
@@ -169,12 +175,12 @@ function hostLink(L){
   };
   L.onclose=()=>{if(!G||id===null||G.links.get(id)!==L)return;G.links.delete(id);engine({op:'room_presence',id,on:false});sync()};
 }
-function start(){if(online)return onlineAction({t:'start',cat:G.sel,n:G.n,hint:G.hint});if(G.players.filter(p=>p.on).length<3)return showError('Нужно минимум 3 игрока');act(0,{t:'start',cat:G.sel,n:G.n,hint:G.hint,mode:testRoom&&devOn?G.testRound:'random',fixed:testRoom&&devOn?testWord:''})}
+function start(){if(Lesson.active)return Lesson.action({t:'start'});if(online)return onlineAction({t:'start',cat:G.sel,n:G.n,hint:G.hint});if(G.players.filter(p=>p.on).length<3)return showError('Нужно минимум 3 игрока');act(0,{t:'start',cat:G.sel,n:G.n,hint:G.hint,mode:testRoom&&devOn?G.testRound:'random',fixed:testRoom&&devOn?testWord:''})}
 function lobby(){shown=false;send({t:'lobby'})}
 function act(id,m){try{engine({op:'room_action',id,message:m,dictionary:id===0&&m.t==='start'?roomDictionary():undefined})}catch(e){if(id===0)showError('Действие отклонено игровым ядром');return}sync()}
 
 /* ---------- сеть ---------- */
-function send(m){if(online)return onlineAction(m);if(isHost)act(0,m);else host?.send(m)}
+function send(m){if(Lesson.active)return Lesson.action(m);if(online)return onlineAction(m);if(isHost)act(0,m);else host?.send(m)}
 function client(L){
   host=L;
   L.onmsg=m=>{if(m.t==='s'||m.t==='d'){if(m.t==='d'){if(!V||L.recvRev!==m.base){L.send({t:'resync'});return}V={...V,...m.d}}else V=m.v;L.recvRev=m.rev;if(V.phase==='lobby')shown=false;closeNetworkPrompt();render()}else if(m.t==='logreq')offerLocalLogs(L)};
@@ -201,9 +207,9 @@ function hideAnimated(e,done){
   animatePanel(e,false,()=>{e.hidden=true;e.classList.remove('closing');done?.()});
 }
 function closeOv(){hideAnimated(ov,()=>ov.innerHTML='')}
-function closeNetworkPrompt(){if(!ov.querySelector('[data-dismissible],#pin'))closeOv()}
+function closeNetworkPrompt(){if(!ov.querySelector('[data-dismissible],#pin,.peekFile5'))closeOv()}
 let leaving=false,testRoom=false,testWord='',testTimer;
-function leaveRoom(){leaving=true;stopOnline();clearTimeout(testTimer);testRoom=false;testWord='';V=G=host=null;isHost=shown=false;for(const k of Object.keys(links))delete links[k];window.NativeLAN?.stop?.();closeOv();chatToggle(false);render();}
+function leaveRoom(){if(Lesson.active)return Lesson.exit();leaving=true;stopOnline();clearTimeout(testTimer);testRoom=false;testWord='';V=G=host=null;isHost=shown=false;for(const k of Object.keys(links))delete links[k];window.NativeLAN?.stop?.();closeOv();chatToggle(false);render();}
 function beginNetwork(){leaving=false;}
 
 function modal(html){ov.innerHTML='<div class="box">'+html+'</div>';showAnimated(ov)}
@@ -309,6 +315,7 @@ function updateOnlineClock() {
   const label = document.getElementById('onlineClock');
   if (label && online && V?.deadline) {
     const seconds = Math.ceil((V.deadline - Date.now() - online.offset) / 1000);
+    label.classList.toggle('last6',seconds<=5);label.style.setProperty('--remaining',Math.max(0,Math.min(100,seconds*100/(V.phase==='vote'?60:30)))+'%');
     label.textContent = 'Осталось: ' + Math.max(0, seconds) + ' с';
   }
 }
@@ -341,7 +348,7 @@ function openOnline(o) {
     }
     if (m.type === 'error') {
       if (!o.connected) return onlineFail(o, 'Сервер отклонил вход: ' + m.code);
-      return showError('Сервер отклонил действие: ' + m.code);
+      return showError(m.code==='muted'?'Чат для этого профиля ограничен.':'Сервер отклонил действие: ' + m.code);
     }
     if (!o.connected) return;
     if (m.type === 'state') { shown = false; V = m.view; }
@@ -367,7 +374,7 @@ function openOnline(o) {
     o.lostAt ||= Date.now();
     render();
     if ([4002,4003,4004].includes(e.code))
-      return onlineFail(o, ({profile_in_room:'Этот профиль уже в комнате.',profile_expired:'Сеанс профиля истёк. Откройте досье.',profile_unavailable:'Сервис профилей временно недоступен.'})[e.reason] || 'Соединение с комнатой закрыто: ' + e.reason);
+      return onlineFail(o, ({profile_banned:'Сетевой доступ профиля ограничен.',profile_in_room:'Этот профиль уже в комнате.',profile_expired:'Сеанс профиля истёк. Откройте досье.',profile_unavailable:'Сервис профилей временно недоступен.'})[e.reason] || 'Соединение с комнатой закрыто: ' + e.reason);
     o.retryCount++;
     if (e.code === 1006 && o.retryCount === 1 && navigator.onLine) {
       const check = new AbortController();
@@ -398,9 +405,9 @@ function onlineSession(boss) {
   online.clock = setInterval(() => maintainOnline(o), 500);
   return online;
 }
-async function createOnline(){if(!ready())return;const o=onlineSession(true);modal('<h2>Создание онлайн-комнаты…</h2><button class="alt" onclick="leaveRoom()">Назад</button>');o.abort=new AbortController();const timer=setTimeout(()=>o.abort.abort(),15000);try{const r=await fetch(ONLINE_BASE+'/api/rooms',{method:'POST',signal:o.abort.signal});const b=await r.json();if(online!==o)return;if(!r.ok||!b.hostToken||!/^\d{4}$/.test(b.code))throw Error();o.code=b.code;o.hostKey=b.hostToken;remember(o);openOnline(o)}catch{onlineFail(o,'Не удалось создать онлайн-комнату')}finally{clearTimeout(timer)}}
+async function createOnline(){if(!ready())return;const o=onlineSession(true);modal('<h2>Создание онлайн-комнаты…</h2><button class="alt" onclick="leaveRoom()">Назад</button>');o.abort=new AbortController();const timer=setTimeout(()=>o.abort.abort(),15000);try{const r=await fetch(ONLINE_BASE+'/api/rooms',{method:'POST',signal:o.abort.signal});const b=await r.json();if(online!==o)return;if(b.error==='maintenance')return onlineFail(o,'Технические работы. Создание комнат временно приостановлено.');if(!r.ok||!b.hostToken||!/^\d{4}$/.test(b.code))throw Error();o.code=b.code;o.hostKey=b.hostToken;remember(o);openOnline(o)}catch{onlineFail(o,'Не удалось создать онлайн-комнату')}finally{clearTimeout(timer)}}
 function joinOnline(){if(!ready())return;modal('<h2>Онлайн-комната</h2><input id="onlineCode" inputmode="numeric" maxlength="4" placeholder="Код комнаты"><button onclick="connectOnline()">Подключиться</button><button class="alt" onclick="leaveRoom()">Назад</button>')}
-function connectOnline(){const code=$('#onlineCode').value.trim();if(!/^[1-9]\d{3}$/.test(code))return showError('Введите четырёхзначный код');const o=onlineSession(false);o.code=code;remember(o);modal('<h2>Подключение к онлайн-комнате…</h2><button class="alt" onclick="leaveRoom()">Назад</button>');openOnline(o)}
+function connectOnline(input){const code=input||$('#onlineCode').value.trim();if(!/^[1-9]\d{3}$/.test(code))return showError('Введите четырёхзначный код');const o=onlineSession(false);o.code=code;remember(o);modal('<h2>Подключение к онлайн-комнате…</h2><button class="alt" onclick="leaveRoom()">Назад</button>');openOnline(o)}
 
 /* ---------- экраны ---------- */
 const btn=(t,js,cls='')=>`<button class="${cls}" onclick="${js}">${t}</button>`;
@@ -423,6 +430,9 @@ function inspectDetective(icon) {
 <script src="case/views.js"></script>
 <script src="case/effects.js"></script>
 <script src="case/identity.js"></script>
+<script src="news/editions.js"></script>
+<script src="case/lesson.js"></script>
+<script src="case/social.js"></script>
 <script>
 let lastHtml='',lastSecure=null;
 function render(){
@@ -435,7 +445,7 @@ function render(){
   const secure=!!(V?.in && shown && !['lobby','end'].includes(V.phase));
   if(secure!==lastSecure){window.NativeLAN?.secure?.(secure);lastSecure=secure;}
   const notice=online && V ? (!online.ready?'Восстанавливаем связь…':V.hostAway?'Хост потерял связь. Ждём его возвращения.':'') : '';
-  const html=V?(notice?'<p class="mut c" role="status">'+notice+'</p>':'')+page(V)+btn('Выйти из комнаты','confirmExit()','alt leave'):menu();cardAnim=0;
+  const html=Lesson.active?Lesson.view(V):V?(notice?'<p class="mut c" role="status">'+notice+'</p>':'')+page(V)+btn('Выйти из комнаты','confirmExit()','alt leave'):menu();cardAnim=0;
   if(html!==lastHtml){ // экран перерисовывается только когда он реально изменился
     schedulePerf();lastHtml=html;
     const draft=Object.fromEntries(['msg','guess','name'].map(id=>[id,$('#'+id)?.value]));
@@ -454,6 +464,7 @@ function render(){
 
   chatSync();
   Identity.scene();
+  Bureau.scene();polish6();
 }
 /* ---------- чат комнаты (лобби и игра, локалка и онлайн); живёт отдельно от экрана игры ---------- */
 let chatOpen=false,chatK=0,seenK=0;
@@ -483,6 +494,7 @@ function chatToggle(o){
   if(o){const l=$('#clist');requestAnimationFrame(()=>l.scrollTop=l.scrollHeight)}
   chatSync();
   Identity.scene();
+  Bureau.scene();polish6();
 }
 function chatSend(){const e=$('#cmsg'),text=e.value.trim();if(!text)return;e.value='';send({t:'chat',text});e.focus()}
 function chatSync(){
@@ -588,8 +600,8 @@ render();
 
 syncDictionary();
 restoreSession();
-Identity.boot();
-try{document.getElementById("versionLabel").textContent="v"+NativeLAN.version()}catch(e){document.getElementById("versionLabel").textContent="Предпросмотр · Beta v4"}
+Identity.boot();Bureau.init();
+try{document.getElementById("versionLabel").textContent="v"+NativeLAN.version()}catch(e){document.getElementById("versionLabel").textContent="Предпросмотр · Beta v6"}
 </script>
 <script src="releases.js"></script>
 <script src="beta3.js"></script>

@@ -83,6 +83,8 @@
     installing=install.disabled=later.disabled=false;
     meter.hidden=true;
     if(state==='opened') {hideAnimated(update);return}
+    const errors6={exists:'Файл уже существует. Выберите другое имя.',disk:'Недостаточно места на диске.',blocked:'Система запретила сохранение. Выберите доступную папку.',signature:'Подпись APK отличается. Проверьте, не установлена ли тестовая сборка.',build:'Номер сборки не выше установленного.',network:'Не удалось загрузить файл. Проверьте соединение и свободное место.',digest:'Контрольная сумма не совпала. Загрузите APK заново.',package:'Не удалось проверить пакет или его версию.',installer:'Android не открыл установщик.'};
+    if(errors6[state]){status.textContent=errors6[state];return}
     status.textContent=state==='denied'?'Android не разрешил установку.':
       state==='cancel'?'Сохранение отменено.': 'Не удалось скачать, проверить или открыть файл. Проверь подключение и свободное место.'+
       (offer.platform==='portable'?' Выбери свободное имя файла.':'');

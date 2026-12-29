@@ -12,6 +12,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
 class MainActivity : Activity() {
+    private var upload: ValueCallback<Array<android.net.Uri>>? = null
     private lateinit var web: WebView
     private val pool = Executors.newCachedThreadPool()
     private val outgoing = Executors.newSingleThreadExecutor()
@@ -38,7 +39,18 @@ class MainActivity : Activity() {
             setBackgroundColor(android.graphics.Color.rgb(39, 31, 24))
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
-            webChromeClient = WebChromeClient()
+            webChromeClient = object : WebChromeClient() {
+                override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<android.net.Uri>>, params: WebChromeClient.FileChooserParams): Boolean {
+                    if (view.url != "https://appassets.androidplatform.net/index.html" || upload != null) return false
+                    upload = callback
+                    val pick = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply {
+                        addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                        type = "image/*"
+                    }
+                    try { startActivityForResult(pick, 6906) } catch (_: Exception) { upload = null; return false }
+                    return true
+                }
+            }
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView, url: String) {
                     sendInsets()
@@ -47,7 +59,7 @@ class MainActivity : Activity() {
                     val path = request.url.path.orEmpty()
                     if (request.url.scheme == "https" && request.url.host == "appassets.androidplatform.net") {
                         // Keep the application origin entirely local, including binary artwork and audio.
-                        val valid = path in listOf("/index.html", "/dictionary.js", "/releases.js", "/beta3.js") ||
+                        val valid = path in listOf("/index.html", "/dictionary.js", "/releases.js", "/beta3.js", "/news/editions.js") ||
                             path.matches(Regex("/case/[a-zA-Z0-9_-]+[.](js|css|svg|png|woff2|ogg)"))
                         val mime = when (path.substringAfterLast('.')) {
                             "js" -> "application/javascript"
@@ -163,6 +175,11 @@ class MainActivity : Activity() {
     @Deprecated("Compatibility with API 26")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 6906) {
+            val uri = data?.data?.takeIf { resultCode == RESULT_OK && it.scheme == "content" && it.authority != packageName + ".updates" }
+            upload?.onReceiveValue(uri?.let { arrayOf(it) })
+            upload = null
+        }
         if (requestCode == AppUpdater.SETTINGS) updater.resumeInstall()
     }
     private fun sessionKey(): java.security.Key {

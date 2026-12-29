@@ -32,6 +32,7 @@ class AppUpdater(
         executor.execute {
             val dir = File(activity.cacheDir, "updates")
             val apk = File(dir, "Imposter-$version.apk")
+            var stage = "network"
             try {
                 dir.mkdirs()
                 dir.listFiles()?.filter { it.isFile && it != apk }?.forEach { it.delete() }
@@ -61,7 +62,9 @@ class AppUpdater(
                         }
                     }
                 } finally { connection.disconnect() }
+                stage = "digest"
                 require(hash.digest().joinToString("") { "%02x".format(it) } == digest)
+                stage = "package"
                 verify(apk, version)
                 activity.runOnUiThread {
                     if (!activity.isDestroyed && !activity.isFinishing) {
@@ -69,9 +72,10 @@ class AppUpdater(
                         install(true)
                     }
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                if (e is IllegalArgumentException && e.message in listOf("signature", "build")) stage = e.message ?: stage
                 apk.delete()
-                activity.runOnUiThread { finish("error") }
+                activity.runOnUiThread { finish(stage) }
             }
         }
     }
@@ -104,9 +108,9 @@ class AppUpdater(
         val installed = pm.getPackageInfo(activity.packageName, flags)
         val next = requireNotNull(pm.getPackageArchiveInfo(apk.path, flags))
         require(next.packageName == activity.packageName && next.versionName == version)
-        require(next.versionCode > installed.versionCode)
+        require(next.versionCode > installed.versionCode) { "build" }
         val current = requireNotNull(installed.signatures).toSet()
-        require(current.isNotEmpty() && current == next.signatures?.toSet())
+        require(current.isNotEmpty() && current == next.signatures?.toSet()) { "signature" }
     }
 
     fun resumeInstall() { if (pending != null) install(false) }
@@ -127,7 +131,7 @@ class AppUpdater(
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             })
             finish("opened")
-        } catch (_: Exception) { finish("error") }
+        } catch (_: Exception) { finish("installer") }
     }
 
     private fun finish(state: String) {

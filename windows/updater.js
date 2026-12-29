@@ -116,7 +116,12 @@ function registerUpdater(getWindow) {
       return 'opened';
     } catch (error) {
       if(folder) await fs.rm(folder,{recursive:true,force:true}).catch(()=>{});
-      throw error;
+      if(error.code==='EEXIST')return 'exists';
+      if(error.code==='ENOSPC')return 'disk';
+      if(['EPERM','EACCES'].includes(error.code))return 'blocked';
+      if(/digest|size/i.test(error.message))return 'digest';
+      if(error.message==='Launch failed')return 'error';
+      return 'network';
     } finally { busy=false; }
   });
 }

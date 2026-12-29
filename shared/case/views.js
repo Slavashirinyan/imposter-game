@@ -30,7 +30,7 @@ function menu() {
       </button>
     </div>
     <section class="choices">
-      <div class="fileTag">Дело № 004 <i></i> Отдел расследований</div>
+      <div class="fileTag">Дело № 006 <i></i> Отдел расследований</div>
       <div class="modes" role="group" aria-label="Как играть">
         <button data-mode="online" aria-pressed="${!lan}" onclick="changeMode('online')">Онлайн</button>
         <button data-mode="lan" aria-pressed="${lan}" onclick="changeMode('lan')">Локально</button>
@@ -77,7 +77,7 @@ function turnCard(){
     {transform:'perspective(600px) rotateX('+(shown?'-38':'32')+'deg)',opacity:.55},
     {transform:'none',opacity:1}
   ],{duration:190,easing:'ease-out'});
-  $('#card')?.focus({preventScroll:true});
+  $('#card')?.focus({preventScroll:true});if(Lesson.active)Lesson.card();
 }
 function roleCard(v) {
   if(!v.in)return '<div id="card">Вы наблюдаете<small>Вступите в игру со следующего раунда</small></div>';
@@ -87,7 +87,7 @@ function roleCard(v) {
     <strong>${label}</strong><small>${hint}</small>${shown?'<small>Нажмите, чтобы скрыть</small>':''}</button>`;
 }
 const initials=p=>esc(([...p.name.trim()][0]||'?').toUpperCase());
-const dossier=(p,v)=>`<div class="person ${p.on?'':'off'}">${p.card?`<button class="peek5" aria-label="Открыть карточку игрока" onclick="Identity.peek(${Number(p.id)})">${Identity.portrait(p.card)}</button>`:`<i aria-hidden="true">${initials(p)}</i>`}<div>${esc(p.name)}
+const dossier=(p,v)=>`<div data-player="${Number(p.id)}" data-rank="${esc(p.card?.badge||"")}" class="person ${p.on?'':'off'}">${p.card?`<button class="peek5" aria-label="Открыть карточку игрока" onclick="Identity.peek(${Number(p.id)})">${Identity.portrait(p.card)}</button>`:`<i aria-hidden="true">${initials(p)}</i>`}<div>${esc(p.name)}
     <small>${p.id===v.you?'Вы':p.id===0?'Ведущий':'Игрок'}${p.card?' · Ур. '+Number(p.card.level):''}${p.on?'':' · Нет связи'}</small></div></div>`;
 function block(title,body,cls=''){
   return `<section class="paper ${cls}"><h2>${title}</h2>${body}</section>`;
@@ -100,7 +100,7 @@ function lobbyView(v){
   const help=online?(isHost?'Передайте код остальным игрокам.':'Вы в комнате.'):
     'Словарь · '+esc(shortRevision(v.dictionaryRev||'base'));
   const roster=`<div class="roster">${v.players.map(p=>dossier(p,v)).join('')}</div>`;
-  const first=block(details,code+`<p class="mut">${help}</p><h3>Участники · ${count} / 12</h3>${roster}`,'players');
+  const first=block(details,code+`<p class="mut">${help}</p><h3>Участники · ${count} / 12</h3>${roster}${online?btn('Пригласить друзей','Bureau.friends()','alt'):''}`,'players');
   const missing=count<3?'<p class="mut">Для старта нужно минимум 3 игрока.</p>':'';
   if(!isHost)return first+block('Ожидание',missing+'<p>Ведущий выберет тему и начнёт игру. Пока можно пообщаться в чате.</p>','waiting');
   if(count<5)G.n=1;
@@ -121,11 +121,11 @@ function gameplay(v,nm) {
   if(v.phase==='play'){
     if(mine)action=`<div class="row"><input id="msg" maxlength="100" placeholder="Ваша ассоциация" autocomplete="off" enterkeyhint="send" onkeydown="if(event.key==='Enter')say('msg','say')"><button onclick="say('msg','say')" aria-label="Отправить ассоциацию">➜</button></div>${btn('Я сказал вслух',"send({t:'skip'})",'alt')}`;
     else action=`<p>Сейчас ходит <b>${nm(v.turn)}</b></p>`;
-    if(isHost)action+=btn('Начать голосование',"send({t:'toVote'})")+(mine?'':btn('Пропустить ход',"send({t:'skip'})",'alt'));
+    if(isHost)action+='<hr><small>Управление ведущего</small>'+btn('Начать голосование',"send({t:'toVote'})")+(mine?'':btn('Пропустить ход',"send({t:'skip'})",'alt'));
   }else if(v.phase==='vote'){
     const done=v.voted.includes(v.you);
-    action=`<p role="status">${done?'<b>Ваш голос принят.</b> ':''}Голосов · ${v.voted.length}</p>`;
-    if(v.in&&!done)action+='<div class="ballots">'+v.players.filter(p=>p.in&&p.id!==v.you&&Number.isSafeInteger(p.id)).map(p=>btn(esc(p.name),`send({t:'vote',id:${p.id}})`,'alt ballot')).join('')+'</div>';
+    action=`<p role="status">${done?'<b>Ваш голос принят.</b> ':''}Голосов · ${v.voted.length} из ${v.players.filter(p=>p.in&&p.on).length}</p>`;
+    if(v.in&&!done)action+='<div class="ballots">'+v.players.filter(p=>p.in&&p.id!==v.you&&Number.isSafeInteger(p.id)).map(p=>btn(esc(p.name),`choose6(${p.id})`,'alt ballot')).join('')+'</div>';
     if(isHost&&!online)action+=btn('Подвести итог',"send({t:'force'})");
   }else if(v.phase==='guess'){
     action=v.you===v.guesser?
@@ -134,7 +134,10 @@ function gameplay(v,nm) {
   }
   if(online&&v.deadline)action+='<p role="timer" id="onlineClock"></p>';
   const heading=v.phase==='play'?(mine?'Ваш ход':'Ассоциации'):v.phase==='vote'?'Кто импостер?':'Последний шанс';
-  return block(heading,roleCard(v)+action,'action')+feed(v);
+  const tips=typeof readCase==='function'?readCase('tips6','auto'):'0';
+  const help=v.phase==='vote'?'Сверьте подсказки в протоколе. Выбор можно проверить до отправки.':v.phase==='play'?'Давайте ассоциации по очереди. Не произносите секретное слово.':'У пойманного импостера осталась одна попытка.';
+  const tip=(tips==='1'||tips==='auto'&&+readCase('rounds6','0')<3)?`<p class="mut tip6">${help}</p>`:'';
+  return block(heading,roleCard(v)+action+tip,mine&&v.phase==='play'?'action mine6':'action')+feed(v);
 }
 function page(v) {
   const nm=id=>esc(v.players.find(p=>p.id===id)?.name??'?');
@@ -142,7 +145,7 @@ function page(v) {
   if(v.phase==='lobby')body=lobbyView(v);
   else if(v.phase==='end')body=block('Дело закрыто',`<p class="verdict">${esc(v.result)}</p><div id="award5" role="status"></div><div class="reveal">Слово<b>${esc(v.word)}</b>${v.imps.length>1?'Импостеры':'Импостер'}<b>${v.imps.map(nm).join(', ')}</b></div>`+(isHost?btn('Новый раунд','lobby()'):'<p>Ждём ведущего.</p>'),'outcome')+feed(v);
   else body=gameplay(v,nm);
-  const add=isHost&&!online&&!testRoom?btn('Добавить по коду','addPlayer()','alt add'):'';
+  const add=isHost&&!online&&!testRoom&&!(typeof Lesson!=='undefined'&&Lesson.active)?btn('Добавить по коду','addPlayer()','alt add'):'';
   const phase={lobby:'Лобби',play:'Допрос',vote:'Голосование',guess:'Версия',end:'Итоги'}[v.phase]||'Дело';
-  return `<header class="caseHead"><h1>${phase}</h1><span>${online?'Онлайн':'Локально'}${v.code&&v.phase!=='lobby'?' · '+esc(v.code):''}</span></header><div class="sheets">${body}</div>${add}`;
+  return `<header class="caseHead"><h1>${phase}</h1><span>${online?(online.ready?'● Онлайн':'○ Связь…'):'Локально'} · ${v.players.filter(p=>p.on).length} игр.${v.code&&v.phase!=='lobby'?' · '+esc(v.code):''}</span></header><div class="sheets">${body}</div>${add}`;
 }

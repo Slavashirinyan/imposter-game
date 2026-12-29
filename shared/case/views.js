@@ -24,13 +24,13 @@ function menu() {
   const lan=netMode==='lan';
   return `<div class="desk">
     <div class="poster">
-      <h1 class="title" aria-label="Кто импостер?"><span>Кто</span><span>Импостер?</span></h1>
+      <h1 class="title" aria-label="Bunkro"><span>BUNKRO</span></h1>
       <button type="button" id="evidence" aria-label="Осмотреть фотографии" onclick="inspectDetective(this)">
         <img src="case/suspects.png" width="1610" height="977" draggable="false" alt="">
       </button>
     </div>
     <section class="choices">
-      <div class="fileTag">Дело № 006 <i></i> Отдел расследований</div>
+      <div class="fileTag">Дело № 006.5 <i></i> Отдел расследований</div>
       <div class="modes" role="group" aria-label="Как играть">
         <button data-mode="online" aria-pressed="${!lan}" onclick="changeMode('online')">Онлайн</button>
         <button data-mode="lan" aria-pressed="${lan}" onclick="changeMode('lan')">Локально</button>
@@ -143,7 +143,7 @@ function page(v) {
   const nm=id=>esc(v.players.find(p=>p.id===id)?.name??'?');
   let body;
   if(v.phase==='lobby')body=lobbyView(v);
-  else if(v.phase==='end')body=block('Дело закрыто',`<p class="verdict">${esc(v.result)}</p><div id="award5" role="status"></div><div class="reveal">Слово<b>${esc(v.word)}</b>${v.imps.length>1?'Импостеры':'Импостер'}<b>${v.imps.map(nm).join(', ')}</b></div>`+(isHost?btn('Новый раунд','lobby()'):'<p>Ждём ведущего.</p>'),'outcome')+feed(v);
+  else if(v.phase==='end')body=block('Дело закрыто',`<p class="verdict">${Number.isSafeInteger(v.caseNo)?'Совместное дело № '+String(Number(v.caseNo)).padStart(6,'0')+'<br>':''}${Array.isArray(v.revealed)&&v.revealed.length?'Инкогнито · '+esc(v.revealed.map(k=>nm(k.id)+' · '+Bunkro.jobs[k.role]).join(', '))+'<br>':''}${esc(v.result)}</p><div id="award5" role="status"></div><div class="reveal">Слово<b>${esc(v.word)}</b>${v.imps.length>1?'Импостеры':'Импостер'}<b>${v.imps.map(nm).join(', ')}</b></div>`+(isHost?btn('Новый раунд','lobby()'):'<p>Ждём ведущего.</p>'),'outcome')+feed(v);
   else body=gameplay(v,nm);
   const add=isHost&&!online&&!testRoom&&!(typeof Lesson!=='undefined'&&Lesson.active)?btn('Добавить по коду','addPlayer()','alt add'):'';
   const phase={lobby:'Лобби',play:'Допрос',vote:'Голосование',guess:'Версия',end:'Итоги'}[v.phase]||'Дело';

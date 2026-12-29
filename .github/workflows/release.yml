@@ -18,6 +18,7 @@ jobs:
           git diff --exit-code -- README.md docs/README_RU.md shared/news/editions.js CHANGELOG.md docs/RELEASE.md
           node --test tests/*.test.cjs
           node --check shared/beta3.js
+          node --check shared/case/bunkro.js
           node --check windows/preload.js
           node --check windows/main.js
           node -e "const v=require('./version.json'); if(!Number.isInteger(v.androidVersionCode)|| (process.env.GITHUB_REF_TYPE==='tag' && process.env.GITHUB_REF_NAME!=='v'+v.version)) throw Error('Check version.json and tag')"
@@ -80,10 +81,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: {path: release, merge-multiple: true}
+      - name: Duplicate filenames for installed versions up to Beta 6
+        run: |
+          for file in release/Imposter-*; do
+            cp "$file" "release/Bunkro-${file#release/Imposter-}"
+          done
       - uses: softprops/action-gh-release@v2
         with:
           prerelease: true
           draft: true
-          name: '${{ github.ref_name }} | Кто импостер?'
+          name: '${{ github.ref_name }} | Bunkro · Beta 6.5'
           body_path: docs/RELEASE.md
           files: release/*

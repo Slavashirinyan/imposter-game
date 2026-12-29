@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" id="tc" content="#ebd5ae">
 <script>try{document.documentElement.dataset.t=localStorage.getItem("theme")||"auto"}catch(e){document.documentElement.dataset.t="auto"}</script>
-<title>Кто импостер?</title>
+<title>Bunkro</title>
 <link rel="stylesheet" href="case/dossier.css">
 <link rel="icon" href="case/mark.png">
 <link rel="stylesheet" href="case/profile.css">
-<link rel="stylesheet" href="case/social.css"></head>
+<link rel="stylesheet" href="case/social.css"><link rel="stylesheet" href="case/bunkro.css"></head>
 <body>
 <div id="buildVersion"><span id="versionLabel" aria-label="Версия приложения"></span> <span id="dictionaryStatus" role="status"></span></div>
 <div id="topEdge" aria-hidden="true"></div><div id="bottomEdge" aria-hidden="true"></div><button id="caseButton" onclick="Identity.open()" aria-label="Личное дело">Досье</button>
@@ -19,10 +19,14 @@
 <div id="bureau" class="sheet" hidden role="dialog" aria-modal="true" aria-label="Отдел расследований"><section></section></div>
 <button id="settingsBtn"  onclick="openSettings()" aria-label="Настройки"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10 1h4l.7 2.7 1.9.8L19 3.1l2.8 2.8-1.4 2.4.8 2 2.3.5v3.5l-2.7.7-.7 1.7 1.2 2.3-2.8 2.8-2.2-1.3-1.8.7-.6 2.3H10l-.6-2.6-1.9-.8-2.3 1.3-2.8-2.8 1.3-2.3-.7-1.8-2.5-.6V10l2.7-.6.8-1.9-1.3-2.2 2.8-2.7L8 4l1.5-.6Z M16.4 12a4.4 4.4 0 1 0-8.8 0 4.4 4.4 0 1 0 8.8 0"/></svg></button>
 <div id="settingsSheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><section><div class="ch"><h2 id="settingsTitle">Настройки</h2><button class="alt" id="closePrefs" aria-label="Закрыть" onclick="closeSettings()">×</button></div>
+<button class="alt" onclick="Bunkro.about()">О Bunkro и канале</button>
+<button class="alt" onclick="Bunkro.open()">Архив · Telegram, коды и поддержка</button>
+<label class="settingRow">Заставка Bunkro<input type="checkbox" id="intro65Setting"></label>
+<label class="settingRow">Особые появления<input type="checkbox" id="motion65Setting"></label>
 <button onclick="Bureau.lessons()">Пройти обучение</button>
 <label>Газета при обновлении<select id="autoPaper"><option value="1">Открывать</option><option value="0">Только вручную</option></select></label>
 <label>Подсказки в партии<select id="tips6"><option value="auto">Первые три партии</option><option value="1">Всегда</option><option value="0">Никогда</option></select></label>
-<label>Свечение портретов<select id="glow6"><option value="full">Обычное</option><option value="dim">Слабое</option><option value="off">Выключено</option></select></label><h3>Оформление</h3><div id="settingsTheme"></div>
+<label>Эффекты лобби<select id="glow6"><option value="full">Максимум</option><option value="dim">Стандарт</option><option value="eco">Экономный</option><option value="off">Выключено</option></select></label><h3>Оформление</h3><div id="settingsTheme"></div>
 <h3>Звук и отклик</h3>
 <label for="scoreVolume">Музыка меню <output id="scoreLevel"></output></label>
 <input type="range" id="scoreVolume" min="0" max="100" step="5" value="0">
@@ -433,6 +437,7 @@ function inspectDetective(icon) {
 <script src="news/editions.js"></script>
 <script src="case/lesson.js"></script>
 <script src="case/social.js"></script>
+<script src="case/bunkro.js"></script>
 <script>
 let lastHtml='',lastSecure=null;
 function render(){
@@ -464,7 +469,7 @@ function render(){
 
   chatSync();
   Identity.scene();
-  Bureau.scene();polish6();
+  Bureau.scene();polish6();Bunkro.scene();
 }
 /* ---------- чат комнаты (лобби и игра, локалка и онлайн); живёт отдельно от экрана игры ---------- */
 let chatOpen=false,chatK=0,seenK=0;
@@ -494,7 +499,7 @@ function chatToggle(o){
   if(o){const l=$('#clist');requestAnimationFrame(()=>l.scrollTop=l.scrollHeight)}
   chatSync();
   Identity.scene();
-  Bureau.scene();polish6();
+  Bureau.scene();polish6();Bunkro.scene();
 }
 function chatSend(){const e=$('#cmsg'),text=e.value.trim();if(!text)return;e.value='';send({t:'chat',text});e.focus()}
 function chatSync(){
@@ -601,7 +606,7 @@ render();
 syncDictionary();
 restoreSession();
 Identity.boot();Bureau.init();
-try{document.getElementById("versionLabel").textContent="v"+NativeLAN.version()}catch(e){document.getElementById("versionLabel").textContent="Предпросмотр · Beta v6"}
+try{document.getElementById("versionLabel").textContent="v"+NativeLAN.version()}catch(e){document.getElementById("versionLabel").textContent="Bunkro · Beta v6.5"}
 </script>
 <script src="releases.js"></script>
 <script src="beta3.js"></script>

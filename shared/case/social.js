@@ -150,7 +150,7 @@ const Bureau=(()=>{
    if(op==='search'){const x=await api(op,{query:$('#find6').value});body.findResult(x);return}
    if(op==='card'){
     const x=await api(op,{id});
-    return show('card','ДЕЛО № '+id,`<div class="passport peekFile5">${picture(x.picture)||Identity.portrait(x)}<h2>${esc(x.name)}</h2>${x.handle?'@'+esc(x.handle):''}<p>Уровень ${x.level}</p>${extras(x)}<div class="emboss">${esc(({dev:'Разработчик',creator:'Создатель',founder:'Основатель',beta:'Бета-тестер'})[x.badge]||'Игрок')}</div></div>${act('Назад','list')}`)
+    return show('card','ДЕЛО № '+id,`<div class="passport peekFile5">${picture(x.picture)||Identity.portrait(x)}<h2>${esc(x.name)}</h2>${x.handle?'@'+esc(x.handle):''}<p>Уровень ${x.level}</p>${extras(x)}<div class="emboss">${esc(({dev:'Разработчик',creator:'Создатель',founder:'Первый свидетель',beta:'Бета-тестер'})[x.badge]||'Игрок')}</div></div>${act('Назад','list')}`)
    }
    if(op==='join'&&(V||online||!ready()))throw Error('Впишите имя в главном меню и выйдите из текущей комнаты.');
    const r=await api(op,{id,code:V?.code});

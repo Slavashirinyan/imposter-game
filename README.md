@@ -1,14 +1,16 @@
-# Who is the Impostor? · Beta v6
+# Bunkro · Beta v6.5
+
+[Developer channel](https://t.me/bunkro) · Founded by @awukr · Original game by @fexoz.
 
 [Русский](docs/README_RU.md) · **Android + Windows** · 3–12 · LAN + Online
 
 <!-- news -->
-**v0.5.0-beta.6** · Learn both roles in Case 000, find friends and invite them straight into your lobby.
+**v0.5.5-beta.6** · Who is the Impostor? becomes Bunkro. Open the Archive to link Telegram, report bugs or redeem codes.
 <!-- end -->
 
 [**Download**](https://github.com/Slavashirinyan/imposter-game/releases) · [Roadmap](docs/ROADMAP.md) · [Changelog](./CHANGELOG.md)
 
-![Beta v6](docs/Beta6.jpg)
+![Bunkro 6.5](docs/Bunkro65.jpg)
 
 A word game for 3–12 players. Most players see a secret word. Everyone gives a clue in turn, and the impostor tries to blend in. Discuss the clues and vote. A caught impostor can still win by guessing the word. In 12% of rounds everyone is an impostor and receives the same hint.
 
@@ -24,7 +26,7 @@ Control requests, block users, hide presence and choose an achievement in the di
 
 **Газета** stores past issues offline. Editorial notices refresh online. Disable automatic opening in Settings. The game interface is currently in Russian.
 
-Choose Imposter-Android.apk on Android or Setup / Portable on Windows. Debug APKs from Actions install separately.
+Choose Bunkro-Android.apk on Android or Setup / Portable on Windows. Debug APKs from Actions install separately.
 
 ## Your case file
 
@@ -34,7 +36,7 @@ Open **Досье** at the top left. Play without a profile, create a guest file
 - See the last 20 credited games, wins by role, voting accuracy, streaks, XP and six achievements. These details stay private. LAN and anonymous play remain available without rewards.
 - Check sessions, sign out other devices or delete the profile from **Вход**. Guest access expires after 180 days or can be lost on reinstall. Link it beforehand.
 
-Profile features require the v6 server and Google sign-in requires operator configuration. [Privacy and scoring](docs/BETA5.md)
+Archive features require the 6.5 server and a Google-linked profile. Telegram linking is optional. The bot stores your Telegram ID to match support requests with your profile. Unlink it in the Archive. Unlinking keeps previous tickets. [Privacy and scoring](docs/BETA5.md)
 
 ## Playing the game
 

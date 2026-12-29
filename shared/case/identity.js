@@ -2,7 +2,7 @@
 const Identity=(()=>{
  const sheet=$('#caseSheet'),body=sheet.querySelector('section'),button=$('#caseButton');
  const api=ONLINE_BASE+'/api/v5/', native=window.NativeLAN;
- const labels={creator:'Создатель',dev:'Разработчик',founder:'Основатель',beta:'Бета-тестер'};
+ const labels={creator:'Создатель',dev:'Разработчик',founder:'Первый свидетель',beta:'Бета-тестер'};
  const medals=[['Первое дело','Завершите зачётную партию'],['Идеальное преступление','Победите импостером без голосов против вас'],['Дедукция','5 верных голосов подряд'],['Под прикрытием','10 побед за импостера'],['Ветеран','100 партий'],['Свидетель истории','Привяжите Google в бете']];
  const titles=['Стажёр','Наблюдатель','Детектив','Старший детектив','Инспектор','Комиссар','Легенда сыска','Шерлок'];
  const level=p=>Math.min(100,1+Math.floor(p.xp/1000));
@@ -61,16 +61,16 @@ const Identity=(()=>{
   const user=V.players.find(x=>x.id===id),card=user?.card;
   if(!card)return;
   modal(`<div class="passport peekFile5"><small>ДЕЛО № ${pad(Number(card.id))}</small><p>${portrait(card)}</p><h2>${esc(user.name)}</h2>
-   ${card.handle?'@'+esc(card.handle):''}${Bureau.extras(card)}<p>${rank(card.level)} · Ур. ${Number(card.level)}</p>
-   <div class="emboss">${esc(labels[card.badge]||'Гостевой профиль')}</div></div><button onclick="closeOv()">Закрыть</button>`);
+   ${card.handle?'@'+esc(card.handle):''}${card.team?'<p>'+esc(Bunkro.jobs[card.team])+' · '+esc(card.signature||'')+'</p>':''}${Bureau.extras(card)}<p>${rank(card.level)} · Ур. ${Number(card.level)}</p>
+   <div class="emboss">${esc(card.seal||Bunkro.labels[card.style]||labels[card.badge]||'Досье')}</div></div><button onclick="closeOv()">Закрыть</button>`);
  }
  function dossier(){
-  const n=level(p),badge=labels[p.badge]||(p.serial?(p.serial<=100?'Основатель':'Бета-тестер'):'Гостевой профиль');
+  const n=level(p),badge=labels[p.badge]||(p.serial?(p.serial<=100?'Первый свидетель':'Бета-тестер'):'Гостевой профиль');
   return `<div class="passport">${portrait(p)}<div><small>№ ${pad(p.id)} · ${date(p.created)}</small><h2>${esc(p.nickname)}</h2>${p.handle?'@'+esc(p.handle):p.linked?'Google':'Гость'}<div class="emboss">${esc(badge)}</div></div></div>
   <div class="grade">${rank(n)} · Ур. ${n}<progress max="1000" value="${n===100?1000:p.xp%1000}"></progress><small>${n===100?'Высший уровень':p.xp%1000+' / 1000 XP'} · Всего ${p.xp} XP</small></div>
   <div class="stats">${[['Матчей',p.games],['Побед',p.wins],['Поражений',p.games-p.wins-p.draws],['Мирный',percent(p.wins-p.impWins,p.games-p.impGames-p.draws)],['Импостер',percent(p.impWins,p.impGames)],['Точность',percent(p.correct,p.votes)],['Угадано',p.guessed],['Серия / рекорд',p.streak+' / '+p.best],['Минут',Math.floor(p.duration/60000)]].map(([t,x])=>`<div><b>${esc(x)}</b><small>${t}</small></div>`).join('')}</div>
   <p class="mut">Учитываются завершённые онлайн-партии с голосом, от 20 секунд и трёх разных профилей. Раунды «Все импостеры» · ${p.draws}.</p>
-  ${p.linked?Bureau.extras({...p,title:p.alias||p.title,created:null,games:null}):''}${p.linked?action('more','Титул, фото и приватность'):''}${action('edit','Изменить профиль')}${p.linked?'':action('start','Привязать Google','')}`;
+  ${p.linked?Bureau.extras({...p,title:p.alias||p.title,created:null,games:null}):''}${p.linked?action('archive','Архив · награды, Telegram, коды')+action('more','Титул, фото и приватность'):''}${action('edit','Изменить профиль')}${p.linked?'':action('start','Привязать Google','')}`;
  }
  function editor(){
   return `<label>Имя<input id="nick5" maxlength="16" value="${esc(p.nickname)}"></label>
@@ -176,6 +176,7 @@ const Identity=(()=>{
   const btn=e.target.closest('button');
   if(!btn)return;
   const id=btn.dataset.do;
+  if(id==='archive'){close();Bunkro.open();return}
   if(id==='more'){close();Bureau.profile();return}
   if(id==='close')return busy&&pending?undefined:close();
   if(busy)return;
@@ -246,5 +247,5 @@ const Identity=(()=>{
   }catch{}
   compact();receive();if(key&&!pending)sync();
  }
- return {profile:()=>p,boot,open,close,portrait,scene,peek,token:()=>key||undefined};
+ return {refresh:()=>call('me'),profile:()=>p,boot,open,close,portrait,scene,peek,token:()=>key||undefined};
 })();

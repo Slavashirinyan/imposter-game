@@ -1,5 +1,11 @@
 const {app,BrowserWindow,ipcMain,clipboard,shell}=require('electron');
 const net=require('node:net'),udp=require('node:dgram'),os=require('node:os'),path=require('node:path'),crypto=require('node:crypto');
+// Keep Electron's v6 data directory, including encrypted login and local storage.
+if(app.isPackaged){
+  const legacy=path.join(app.getPath('appData'),'Imposter');
+  require('node:fs').mkdirSync(legacy,{recursive:true});
+  app.setPath('userData',legacy);
+}
 let win,server,discovery,seq=0,epoch=0,search;const peers=new Map(),pending=new Map();
 const emit=(...a)=>{if(win&&!win.isDestroyed())win.webContents.send('lan-event',...a)};
 const err=e=>emit('error',String(e.message||e),'');

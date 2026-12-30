@@ -1,7 +1,7 @@
 'use strict';
 const Bunkro = (() => {
   const labels = {
-    chief: 'Архитектор',
+    restored:'Утерянное досье',chief: 'Архитектор',
     original: 'Первоисточник',
     developer: 'Разработчик',
     enemy: 'Враг государства',
@@ -11,9 +11,9 @@ const Bunkro = (() => {
     winter: 'Зимнее дело',
     informant: 'Информатор',
   };
-  const jobs = { chief: 'Главный разработчик', original: 'Автор оригинала', developer: 'Разработчик' };
+  const jobs = { chief: 'Главный разработчик', original: 'Основатель', developer: 'Разработчик' };
   const seals = {
-    chief: 'FOUNDER',
+    restored:'IDENTITY RESTORED',chief: 'FOUNDER',
     original: 'ORIGINAL',
     developer: 'DEV',
     enemy: 'MOST WANTED',
@@ -66,7 +66,7 @@ const Bunkro = (() => {
   const btn65 = (v, t) => `<button class="alt" data-cmd="${v}">${t}</button>`;
   const tel = '<a href="https://t.me/bunkro">Показания разработчика ↗</a>';
   function about() {
-    dialog.innerHTML = `<small>BUNKRO · 06.5</small><h2>Материалы дела</h2><p>10 декабря 2026 года @fexoz передал основу «Кто импостер?» будущему основателю Bunkro. Всё началось с одного HTML-файла.</p><p><b>@awukr</b> · основатель и главный разработчик<br><b>@fexoz</b> · разработчик и автор оригинала</p>${tel}<p><a href="https://github.com/Slavashirinyan/imposter-game">Исходный код игры ↗</a></p><p>Версия · ${esc(window.NativeLAN?.version?.() || '0.5.5-beta.6')}</p>${btn65('close', 'Закрыть')}`;
+    dialog.innerHTML = `<small>BUNKRO · 07</small><h2>Материалы дела</h2><p>10 декабря 2026 года @fexoz передал основу «Кто импостер?» будущему основателю Bunkro. Всё началось с одного HTML-файла.</p><p><b>@awukr</b> · основатель и главный разработчик<br><b>@fexoz</b> · разработчик и автор оригинала</p>${tel}<p><a href="https://github.com/Slavashirinyan/imposter-game">Исходный код игры ↗</a></p><p>Версия · ${esc(window.NativeLAN?.version?.() || '0.5.5-beta.6')}</p>${btn65('close', 'Закрыть')}`;
     dialog.showModal();
   }
   let pending = false,
@@ -98,7 +98,7 @@ const Bunkro = (() => {
       const select = (k, v) => `<option value="${k}" ${k === a.selection ? 'selected' : ''}>${v}</option>`;
       dialog.innerHTML = `<div class="ch"><h2>Архив</h2>${btn65('close', '×')}</div>
  ${msg ? '<p class="receipt">' + esc(msg) + '</p>' : ''}
- <div class="collect65" data-style="${esc(a.frame || '')}">${Identity.portrait(Identity.profile())}<div><b>${esc(Identity.profile().nickname)}</b><br>${esc(jobs[a.role] || labels[a.frame] || 'Детектив')}<br>${a.role === 'original' ? 'Разработчик · № 001' : a.role === 'chief' ? 'Основатель · № 000' : ''} ${esc(a.signature || '')}</div></div>
+ <div class="collect65" data-style="${esc(a.frame || '')}">${Identity.portrait(Identity.profile())}<div><b translate="no">${esc(Identity.profile().nickname)}</b><br>${esc(Identity.profile().title || jobs[a.role] || labels[a.frame] || 'Детектив')}<br>${a.role === 'original' ? 'Разработчик · № 001' : a.role === 'chief' ? 'Основатель · № 000' : ''} ${esc(a.signature || '')}</div></div>
  <h3>Telegram</h3>
  ${a.linked ? 'Подключён · ' + tel + btn65('unlink', 'Отвязать') : a.pending ? '<p>Ваш Telegram? ' + esc(a.pending.name) + '</p>' + btn65('confirm', 'Подтвердить привязку') + btn65('unlink', 'Отклонить') : link ? '<a href="' + esc(link) + '">Открыть бота ↗</a><p>Нажмите «Запустить», подтвердите в боте, вернитесь и обновите архив. Ссылка действует пять минут.</p>' : btn65('link', 'Подключить Telegram')}
  ${btn65('list', 'Обновить архив')}
@@ -170,7 +170,7 @@ const Bunkro = (() => {
       signature: $('#sig65')?.value,
       body:
         act === 'bug'
-          ? 'Bunkro 6.5 · ' + (window.NativeLAN?.downloadApk ? 'Android' : 'Windows') + ' · ' + bug
+          ? 'Bunkro 7 · ' + (window.NativeLAN?.downloadApk ? 'Android' : 'Windows') + ' · ' + bug
           : undefined,
     });
   };
@@ -261,7 +261,7 @@ const Bunkro = (() => {
         left: x - w / 2 + 'px',
         top: center - h / 2 + 'px',
       });
-      el.innerHTML = `${Identity.portrait(p.card)}<div><strong>${esc(p.name)}</strong><small>${esc(jobs[p.k] || labels[p.k])}</small></div><b>${exit ? { chief: 'ДЕЛО ЗАКРЫТО', original: 'В АРХИВ', enemy: 'СКРЫЛСЯ' }[p.k] || 'ВЫХОД' : seals[p.k]}</b>`;
+      el.innerHTML = `${Identity.portrait(p.card)}<div><strong translate="no">${esc(p.name)}</strong><small>${esc(p.card?.title || jobs[p.k] || labels[p.k])}</small></div><b>${exit ? { chief: 'ДЕЛО ЗАКРЫТО', original: 'В АРХИВ', enemy: 'СКРЫЛСЯ' }[p.k] || 'ВЫХОД' : seals[p.k]}</b>`;
       el.classList.toggle('dual', pair);
       layer.append(el);
       const pos = (r) =>
@@ -405,7 +405,7 @@ const Bunkro = (() => {
       if (!Object.hasOwn(labels, k)) continue;
       el.dataset.style = k;
       el.dataset.special = k;
-      el.querySelector('small').textContent = (jobs[k] || labels[k]) + ' · Ур. ' + card.level;
+      el.querySelector('small').textContent = (card.title || jobs[k] || labels[k]) + ' · Ур. ' + card.level;
       if (!el.querySelector('.badge65')) {
         const b = document.createElement('b');
         b.className = 'badge65';

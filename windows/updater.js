@@ -87,7 +87,7 @@ function registerUpdater(getWindow) {
   ipcMain.handle('updates:check',async e=>{
     if(!isMain(e) || busy || process.platform!=='win32') throw Error('Unavailable');
     offer=null;
-    offer=await releases.check(app.getVersion(),platform);
+    offer=await releases.check(app.getVersion(),platform,undefined,undefined,fetch);
     return offer;
   });
   ipcMain.handle('updates:install',async (e,version)=>{

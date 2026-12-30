@@ -21,13 +21,13 @@ const Lesson=(()=>{
   clearTimeout(clock);step=-1;shown=false;isHost=false;G=V=null;closeOv();render()
  }
  function display(){
-  const imp=step===4,lines=clues[+imp];
+  const imp=step===4,lines=clues[+imp].map(x=>Lang7.t(x));
   const phase=['lobby','play','play','vote',part===2?'guess':part===3?'end':'play','lobby','end'][step];
   const log=lines.slice(0,step===3||step===6?4:bot).map((x,i)=>({n:people[i+1],x}));
   if(mine)log.push({n:'Вы',x:mine});
-  V={phase,you:0,turn:bot===4?0:bot+1,word:imp?(phase==='end'?'Кинотеатр':''):'Аэропорт',cat:imp?'Досуг':'Места',in:true,imp,guesser:0,chat:[],log,
+  V={phase,you:0,turn:bot===4?0:bot+1,word:imp?(phase==='end'?Lang7.t('Кинотеатр'):''):Lang7.t('Аэропорт'),cat:imp?'Досуг':'Места',in:true,imp,guesser:0,chat:[],log,
     result:imp?(won?'Верно! Вы спасли раунд.':'Слово не угадано. Мирные победили.'):'Тренировка завершена',imps:[imp?0:3],
-    players:people.map((name,id)=>({name,id,on:true,in:true})),voted:[1,2,3,4]};
+    players:people.map((name,id)=>({name:id===0?Lang7.t(name):name,id,on:true,in:true})),voted:[1,2,3,4]};
   lastHtml='';render();
   if((step===2||imp&&part===1)&&bot<4)clock=setTimeout(()=>{bot++;display()},motionOff()?320:1050)
  }
@@ -60,10 +60,10 @@ const Lesson=(()=>{
    wrong='Эта ассоциация связана с перелётом. А вот «Дорога» подходит и к поездке на машине. Попробуйте ещё раз.';display();window.scrollTo(0,0);return
   }
   if((step===2||step===4&&part===1)&&bot===4&&['say','skip'].includes(m.t)){
-   if(step===2&&m.text?.toLowerCase().includes('аэропорт'))return toast('Не называйте слово напрямую');
+   if(step===2&&m.text?.toLowerCase().includes(Lang7.t('Аэропорт').toLowerCase()))return toast('Не называйте слово напрямую');
    if(step===2)return next();
    mine=m.text||'Сказано вслух';part=2;display()
-  }else if(step===4&&part===2&&m.t==='guess'){won=m.text.toLowerCase().trim()==='кинотеатр';part=3;display()}
+  }else if(step===4&&part===2&&m.t==='guess'){won=[Lang7.t('Кинотеатр').toLowerCase(),...(Lang7.current()==='en'?['movie theater','movie theatre']:[])].includes(m.text.toLowerCase().trim());part=3;display()}
  }
  return {names,start,next,exit,card,view,action,get active(){return step>=0}}
 })();
@@ -71,7 +71,7 @@ let lastTurn6='',prevPeople=new Map(),prevPhase6='',pendingVote6=null;
 function choose6(id){
  if(V?.phase!=='vote'||!V.in||V.voted.includes(V.you))return;
  hideSecret();pendingVote6=id;
- modal(`<div data-dismissible><h2>Подтвердить голос?</h2><p>Подозреваемый · ${esc(V.players.find(p=>p.id===id)?.name||'')}</p><p>После отправки изменить выбор нельзя.</p>${btn('Подтвердить','confirm6()')}${btn('Изменить выбор','closeOv()','alt')}</div>`)
+ modal(`<div data-dismissible><h2>Подтвердить голос?</h2><p>Подозреваемый · <span translate="no">${esc(V.players.find(p=>p.id===id)?.name||'')}</span></p><p>После отправки изменить выбор нельзя.</p>${btn('Подтвердить','confirm6()')}${btn('Изменить выбор','closeOv()','alt')}</div>`)
 }
 function confirm6(){
  const id=pendingVote6;pendingVote6=null;closeOv();
@@ -80,7 +80,7 @@ function confirm6(){
 function polish6(){
  if(V?.phase==='play'&&!Lesson.active&&$('.action')&&!$('#speaking6')){
   const line=document.createElement('div');line.id='speaking6';
-  line.innerHTML=V.players.filter(p=>p.in).map(p=>`<span class="${p.id===V.turn?'speaking':''}">${esc(p.name)}</span>`).join('');
+  line.innerHTML=V.players.filter(p=>p.in).map(p=>`<span translate="no" class="${p.id===V.turn?'speaking':''}">${esc(p.name)}</span>`).join('');
   $('.action').appendChild(line)
  }
  if(prevPhase6!==V?.phase){

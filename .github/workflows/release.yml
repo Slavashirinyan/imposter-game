@@ -18,7 +18,8 @@ jobs:
           git diff --exit-code -- README.md docs/README_RU.md shared/news/editions.js CHANGELOG.md docs/RELEASE.md
           node --test tests/*.test.cjs
           node --check shared/beta3.js
-          node --check shared/case/bunkro.js
+          for src in shared/case/*.js; do node --check "$src"; done
+          python3 -B -m unittest discover -s tests
           node --check windows/preload.js
           node --check windows/main.js
           node -e "const v=require('./version.json'); if(!Number.isInteger(v.androidVersionCode)|| (process.env.GITHUB_REF_TYPE==='tag' && process.env.GITHUB_REF_NAME!=='v'+v.version)) throw Error('Check version.json and tag')"
@@ -49,6 +50,10 @@ jobs:
           verifier=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
           "$verifier" verify --print-certs app/build/outputs/apk/release/app-release.apk
         working-directory: android
+      - name: Compare Android signing certificates
+        run: |
+          verifier=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          python tools/check_apk_compat.py "$verifier" android/app/build/outputs/apk/release/app-release.apk
       - run: cp android/app/build/outputs/apk/release/app-release.apk Imposter-Android.apk
       - uses: actions/upload-artifact@v4
         with: {name: android-release, path: Imposter-Android.apk}
@@ -83,13 +88,16 @@ jobs:
         with: {path: release, merge-multiple: true}
       - name: Duplicate filenames for installed versions up to Beta 6
         run: |
-          for file in release/Imposter-*; do
+          for part in Android.apk Windows-Setup.exe Windows-Portable.exe; do
+            file="release/Imposter-$part"
+            test -s "$file"
             cp "$file" "release/Bunkro-${file#release/Imposter-}"
+            cmp "$file" "release/Bunkro-$part"
           done
       - uses: softprops/action-gh-release@v2
         with:
           prerelease: true
           draft: true
-          name: '${{ github.ref_name }} | Bunkro · Beta 6.5'
+          name: '${{ github.ref_name }} | Bunkro · Beta 7'
           body_path: docs/RELEASE.md
           files: release/*

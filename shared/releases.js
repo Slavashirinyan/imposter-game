@@ -20,13 +20,14 @@
   }
   function select(list, current, platform) {
     if (!Array.isArray(list) || !parse(current) || !Object.prototype.hasOwnProperty.call(names,platform)) throw Error('Invalid release data');
-    const name=names[platform];
+    const old=names[platform],modern=old.replace("Imposter-","Bunkro-");
     let result=null, incomplete=false;
     for (const item of list) {
       if (!item || item.draft || typeof item.tag_name!=='string' || !item.tag_name.startsWith('v')) continue;
       const version=item.tag_name.slice(1);
       if (!parse(version) || compare(version,result?.version || current)<=0) continue;
       if (parse(current)[3]===3 && (item.prerelease || parse(version)[3]<3)) continue;
+      const name=Array.isArray(item.assets)&&item.assets.some(a=>a?.name===modern)?modern:old;
       const asset=Array.isArray(item.assets) && item.assets.find(a=>a?.name===name);
       const url='https://github.com/'+repo+'/releases/download/v'+version+'/'+name;
       if (!asset || asset.state!=='uploaded' || asset.browser_download_url!==url ||
@@ -73,7 +74,7 @@
       throw Error('NETWORK');
     } finally {clearTimeout(timer)}
   }
-  async function check(current,platform,request,network=desktopNetwork()) {
+  async function direct(current,platform,request,network=desktopNetwork()) {
     let list;
     if(request || !network) list=await readList(request || fetch,!!network);
     else {
@@ -89,6 +90,17 @@
       }
     }
     return select(list,current,platform);
+  }
+  async function check(current,platform,request,network=desktopNetwork(),backup) {
+    try {return await direct(current,platform,request,network)}
+    catch(original){
+      if(!backup || !/^(RATE_LIMIT|HTTP_|NETWORK|DNS|TIMEOUT|BAD_RESPONSE|TLS)/.test(original.message))throw original;
+      try{
+        const mirror='https://imposter-server-v2.imposter-64a7ce48.workers.dev/api/v7/releases';
+        const list=await readList((_,opts)=>backup(mirror,opts),!!network);
+        return select(list,current,platform);
+      }catch{throw original}
+    }
   }
   const lib={check,select,compare};
   if(typeof module!=='undefined' && module.exports) module.exports=lib;

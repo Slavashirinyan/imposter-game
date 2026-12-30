@@ -26,7 +26,9 @@ ipcMain.on('identity5',(e,value)=>{
       if(!safe.isEncryptionAvailable())return false;
       if(value===undefined)return fs.existsSync(file)?safe.decryptString(fs.readFileSync(file)):'';
       if(typeof value!=='string'||!/^[a-f0-9]{64}$/.test(value))return false;
-      fs.writeFileSync(file,safe.encryptString(value),{mode:0o600});return true;
+      const tmp=file+'.tmp';
+      fs.writeFileSync(tmp,safe.encryptString(value),{mode:0o600,flush:true});
+      fs.renameSync(tmp,file);return true;
     }catch{return false}
   }
 });

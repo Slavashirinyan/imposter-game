@@ -43,6 +43,12 @@ const Bureau=(()=>{
  }
  function update(v){
   if(!v?.contacts)return;
+  if(data){
+   v.recent??=data.recent;
+   for(const item of v.contacts)if(item.kind==='friend'&&item.visible&&item.picture===undefined)item.picture=data.contacts.find(x=>x.id===item.id)?.picture;
+   const became=v.contacts.find(x=>x.kind==='friend'&&data.contacts.some(t=>t.id===x.id&&t.kind==='sent'));
+   if(became)toast('Теперь в друзьях · '+became.name)
+  }
   data=v;mark();
   const next=v.mail.map(m=>m.sender).join(',')+'|'+v.contacts.filter(x=>x.kind==='in').map(x=>x.id).join(',');
   if(next!==last&&next!=='|')toast(v.mail.length?'Приглашение от '+v.mail[0].nickname+' · откройте «Друзья»':'Новая заявка в друзья');
@@ -51,58 +57,84 @@ const Bureau=(()=>{
  async function pulse(){
   if(document.hidden||Lesson.active||pulseBusy||!Identity.profile()?.linked)return;
   pulseBusy=true;
-  try{update(await api('pulse',{playing:!!online&&!!V,platform}));if(active==='friends'&&!$('#find6')?.value&&document.activeElement!==$('#find6'))friends()}catch{}finally{pulseBusy=false}
+  try{update(await api('pulse',{playing:!!online&&!!V,lobby:!!online&&V?.phase==='lobby',platform}));if(active==='friends'&&!expanded&&document.activeElement!==$('#lookup7'))friends()}catch{}finally{pulseBusy=false}
+ }
+ let group='friend',filter='',newPlayer=null,expanded=0;
+ const sent7=new Map();
+ const pad=id=>String(id).padStart(6,'0');
+ function people(x){
+  const id=Number(x.id),k=x.kind,onlineNow=x.status==='В сети',lobbyNow=x.status==='В лобби';
+  const inRoom=online&&V?.phase==='lobby',invited=sent7.get(id)>Date.now(),present=inRoom&&V.players.some(p=>p.card?.id===id);
+  const actions=k==='in'?act('✓','accept',id,'')+act('×','remove',id):k==='sent'?act('Отозвать','remove',id):k==='block'?act('Разблокировать','remove',id):!k||k==='recent'?act('+ Друг','request',id):present?'<small>Здесь</small>':invited?'<small>✓ Отправлено</small>':inRoom&&x.status!=='Не в сети'?act('Позвать','invite',id):!V&&lobbyNow?act('Войти','knock',id):!V&&onlineNow?act('Позвать','host7',id):'';
+  return `<article class="person7">
+  <div class="row7"><button data-op="${k==='block'?'copy7':'card'}" data-id="${id}" class="who7">${Identity.portrait(x)}
+  <span><b translate="no">${esc(x.name||x.nickname)}</b>${x.title?'<em>'+esc(x.title)+'</em>':''}
+  <small class="${x.status?'dot7 '+(onlineNow?'green7':lobbyNow?'yellow7':x.status==='В игре'?'red7':''):''}">${esc(x.status||(k==='sent'?'Ожидает ответа':'№ '+pad(id)))}${x.level?' · '+x.level+' ур.':''}</small></span></button>
+  <div class="opts7">${actions}${k==='block'?'':act('•••','more7',id,'dots7')}</div></div>
+  ${expanded===id?`<div class="sub7">${act('Скопировать ID','copy7',id)}${k==='friend'?act('Удалить','remove',id):''}${act('Блок','block',id)}</div>`:''}</article>`
+ }
+ function listing(){
+  const contacts=data?.contacts||[],recent=data?.recent||[],mail=data?.mail||[];
+  const section=(k,t)=>{
+   const list=(k==='recent'?recent:contacts).filter(p=>p.kind===k&&((p.name+' '+(p.handle||'')+' '+pad(p.id)).toLowerCase().includes(filter.trim().toLowerCase().replace(/^@/,''))));
+   if(!list.length)return '';
+   const order={'В сети':0,'В лобби':1,'В игре':2};
+   if(k==='friend')list.sort((a,b)=>(order[a.status]??3)-(order[b.status]??3));
+   return `<h3 class="label7">${t} · ${list.length}</h3>${list.map(people).join('')}`
+  };
+  const content=group==='in'?section('in','Входящие')+section('sent','Отправленные'):section(group,group==='friend'?'Друзья':group==='recent'?'Играли вместе':'Заблокированы');
+  return mail.map(x=>`<article class="contact6">${esc(x.nickname)} приглашает в лобби<div>${V?'Выйдите из текущей комнаты':act('Войти','join',x.sender,'')}${act('Отказаться','decline',x.sender)}</div></article>`).join('')+
+   (V?.phase==='lobby'&&online?(data?.knocks||[]).map(x=>`<article class="contact6">${esc(x.nickname)} хочет войти${act('Пригласить','invite',x.id)}</article>`).join('')+act('Позвать прошлую компанию','again7'):'')+
+   (content||`<p class="mut">${filter?'Никого не нашли':group==='in'?'Заявок пока нет':group==='recent'?'После зачётного матча здесь появятся знакомые игроки.':'Здесь пока пусто'}</p>`)
  }
  function friends(){
-  if(!Identity.profile()?.linked)return show('login','КАРТОТЕКА',`<h2>Друзья</h2><p>Для заявок и приглашений привяжите Google в своём досье из главного меню.</p>${V?'':act('Открыть досье','login','','')}`);
-  const person=x=>{
-   const id=Number(x.id),k=x.kind;
-   const choices=k==='in'?act('Принять','accept',id,'')+act('Отклонить','remove',id):k==='block'?act('Разблокировать','remove',id):k==='friend'?((online&&V?.phase==='lobby')?act('Пригласить','invite',id,''):'')+act('Удалить','remove',id):k==='sent'?act('Отозвать','remove',id):act('Добавить','request',id,'');
-   return `<article class="contact6"><b>${esc(x.name||x.nickname)}</b> <small>№ ${id} ${x.handle?'@'+esc(x.handle):''} ${esc(x.status||'')}</small><div>${k==='block'?'':act('Досье','card',id)}${choices}${k==='block'?'':act('Блок','block',id)}</div></article>`
-  };
-  const mail=data?.mail||[];
-  const sections=[['in','Входящие'],['friend','Друзья'],['sent','Исходящие'],['block','Заблокированы']].map(([k,t])=>{
-   const rows=data?.contacts.filter(x=>x.kind===k)||[];
-   return rows.length?`<h3>${t} · ${rows.length}</h3>${rows.map(person).join('')}`:''
-  }).join('');
-  show('friends','КАРТОТЕКА / 06',`<h2>Друзья</h2><div class="row"><input id="find6" placeholder="ID или @имя" maxlength="21">${act('Найти','search','','')}</div><div id="found6"></div>
-  <div class="tools6">${act('Обновить','list')}${act('Профиль и доступ','prefs')}</div>
-  ${mail.map(x=>`<article class="contact6">${esc(x.nickname)} приглашает в лобби<div>${V?'Сначала выйдите из текущей комнаты':act('Войти','join',x.sender,'')}${act('Отказаться','decline',x.sender)}</div></article>`).join('')}
-  ${sections||'<p>Найдите друга по номеру досье или точному юзернейму. Чтобы пригласить друга, откройте картотеку из онлайн-лобби.</p>'}`);
-  $('#find6').onkeydown=e=>{if(e.key==='Enter')body.querySelector('[data-op=search]').click()};
-  body.findResult=x=>$('#found6').innerHTML=person({...x,kind:data?.contacts.find(r=>r.id===x.id)?.kind})
+  if(!Identity.profile()?.linked)return show('login','КАРТОТЕКА',`<h2>Друзья</h2><p>Для заявок и приглашений привяжите Google в своём досье из главного меню.</p>${act('Личное дело','login')}`);
+  const contacts=data?.contacts||[],total=contacts.filter(p=>p.kind==='friend'),n=contacts.filter(p=>p.kind==='in').length;
+  const tabs=[['friend','Друзья',total.length],['in','Заявки',n],['recent','Недавние','']];
+  const before=active==='friends'?body.scrollTop:0;
+  show('friends','КАРТОТЕКА',`<div class="head7"><div><h2>Друзья</h2><small>${total.filter(p=>p.status&&p.status!=='Не в сети').length} / ${total.length} в сети</small></div>${act('+ Добавить друга','add7','','')}</div>
+  <div class="tabs7">${tabs.map(([g,t,n])=>act(t+(n?' · '+n:''),'tab7',g,g===group?'selected7':'')).join('')}</div>
+  <input id="lookup7" placeholder="Поиск по имени или ID" value="${esc(filter)}">
+  <div id="list7">${listing()}</div>
+  <div class="foot7">${act('№ '+pad(owner),'copy7',owner,'link')}${act('Блокировки','tab7','block','link')}</div>`);
+  body.scrollTop=before;
+  $('#lookup7').oninput=e=>{filter=e.target.value;expanded=0;$('#list7').innerHTML=listing()};
  }
- function prefs(){
-  const x=data.prefs,p=Identity.profile();photo=x.picture||'';
-  const toggle=(key,text)=>`<label class="settingRow">${text}<input type="checkbox" id="s6${key}" ${x[key]?'checked':''}></label>`;
-  const options=(values,current)=>values.map(([v,t])=>`<option value="${v}" ${v===current?'selected':''}>${t}</option>`).join('');
-  show('prefs','ЛИЧНОЕ ДЕЛО',`<h2>Оформление</h2>
-  <label>Титул<select id="title6">${options(['','Сыщик','Свидетель','Архивариус',...(p.wins>=10?['Знаток']:[])].map(x=>[x,x||'Без титула']),x.title)}</select></label>
-  <label>Награда на витрине<select id="medal6">${options([[-1,'Без награды'],...p.achievements.map(i=>[i,medals[i]])],x.medal)}</select></label>
-  <h3>Фото для друзей</h3><p class="mut">Портрет виден в картотеке друзьям при открытой карточке. На сервер отправится только миниатюра 32 × 32 в цветах игры.</p>
-  <div id="photo6">${picture(photo)}</div><input type="file" id="file6" accept="image/jpeg,image/png,image/webp">${act('Убрать фото','clear')}
-  <h3>Приватность</h3>${toggle('requests','Принимать заявки')}${toggle('invites','Принимать приглашения')}${toggle('presence','Показывать статус друзьям')}${toggle('publicStats','Показывать число игр и побед')}
-  ${act('Сохранить','save','','')}${act('Назад','list')}`);
-  $('#file6').onchange=async e=>{
-   const f=e.target.files[0];if(!f)return;
-   try{
-    if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>5242880)throw Error();
-    const img=await createImageBitmap(f),size=Math.min(img.width,img.height),cv=document.createElement('canvas');cv.width=cv.height=32;
-    const g=cv.getContext('2d');g.drawImage(img,(img.width-size)/2,(img.height-size)/2,size,size,0,0,32,32);img.close();
-    const d=g.getImageData(0,0,32,32).data;photo='';
-    for(let i=0;i<d.length;i+=4){
-     const distances=palette.map(v=>[1,3,5].reduce((sum,k,j)=>sum+(parseInt(v.slice(k,k+2),16)-d[i+j])**2,0));
-     photo+=distances.indexOf(Math.min(...distances)).toString(16)
-    }
-    $('#photo6').innerHTML=picture(photo)
-   }catch{toast('Выберите JPG, PNG или WebP до 5 МБ')}
-  }
+ function search7(){
+  show('search','КАРТОТЕКА',`<h2>Добавить друга</h2><p>Введите номер досье или точный @юзернейм.</p><input id="find6" maxlength="21" placeholder="000004 / @fexoz">${act('Найти','search','','')}<div id="found6"></div>${act('Мой ID · '+pad(owner),'copy7',owner)}${act('Назад','list')}`);
+  $('#find6').onkeydown=e=>{if(e.key==='Enter')body.querySelector('[data-op=search]').click()};
+  body.findResult=x=>{newPlayer=x;$('#found6').innerHTML=people(data?.contacts.find(r=>r.id===x.id)||x)}
+ }
+ async function crop(f){
+   if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>5242880)throw Error();
+   const img=await createImageBitmap(f),size=Math.min(img.width,img.height),cv=document.createElement('canvas');cv.width=cv.height=32;
+   const g=cv.getContext('2d');g.drawImage(img,(img.width-size)/2,(img.height-size)/2,size,size,0,0,32,32);img.close();
+   const d=g.getImageData(0,0,32,32).data;let result='';
+   for(let i=0;i<d.length;i+=4){
+     const distance=palette.map(v=>[1,3,5].reduce((sum,k,j)=>sum+(parseInt(v.slice(k,k+2),16)-d[i+j])**2,0));
+     result+=distance.indexOf(Math.min(...distance)).toString(16)
+   }
+   return result
+ }
+ function prefs(mode){
+  const p=Identity.profile();if(!p?.linked)return;
+  const toggle=(key,text,enabled=p[key]!==0)=>`<label class="settingRow">${text}<input type="checkbox" id="s6${key}" ${enabled?'checked':''}></label>`;
+  if(mode==='privacy')return show('prefs','ЛИЧНОЕ ДЕЛО',`<h2>Приватность</h2><p class="mut">Настройки применятся при следующем входе в комнату.</p>${toggle('visible','Открытая карточка в лобби и поиске')}${toggle('requests','Принимать заявки')}${toggle('invites','Принимать приглашения')}${toggle('presence','Показывать статус друзьям')}${toggle('publicStats','Показывать статистику',!!p.publicStats)}${act('Сохранить','privacy7','','')}${act('Назад','login')}`);
+  const titles=[...(p.team7==='original'?['Основатель']:p.team7==='chief'?['Главный разработчик']:[]),'','Сыщик','Свидетель','Архивариус',...(p.wins>=10?['Знаток']:[]),...(p.achievements.includes(10)?['Неопознанная личность']:[]),...(p.achievements.includes(6)?['Мастер обмана']:[]),...(p.achievements.includes(9)?['Завсегдатай']:[])];
+  show('prefs','ЛИЧНОЕ ДЕЛО',`<h2>Витрина</h2><div class="passport">${Identity.portrait(p)}<div><b translate="no">${esc(p.nickname)}</b><div id="previewTitle7"></div></div></div>
+  <label>Титул<select id="title6">${titles.map(t=>`<option value="${t}" ${t===(p.title||'')?'selected':''}>${t||'Без титула'}</option>`).join('')}</select></label>
+  <p class="mut">Выберите до трёх достижений для публичной карточки.</p>
+  ${p.achievements.map(i=>toggle('m'+i,Identity.medals[i]?.[0]||'№ '+i,p.showcase?.includes(i))).join('')||'<p>Пока нет наград</p>'}
+  ${act('Сохранить','style7','','')}${act('Назад','login')}`);
+  const title=$('#title6');title.onchange=()=>$('#previewTitle7').textContent=title.value;title.onchange();
  }
  function extras(x){
-  return `<div class="detail6">${esc(x.title||'')} ${medals[x.medal]?'★ '+medals[x.medal]:''}
-   ${x.created?'<br>С '+new Date(x.created).toLocaleDateString('ru-RU'):''}
+  const display=x.showcase||[x.medal];
+  return `<div class="detail6">${esc(x.title||'')} ${display.filter(i=>Identity.medals[i]).map(i=>'<div>★ '+Identity.medals[i][0]+'</div>').join('')}
+   ${x.created?'<br>С '+new Date(x.created).toLocaleDateString(Lang7.current()):''}
    ${x.games!=null?' · Побед '+Number(x.wins)+' из '+Number(x.games):''}</div>`
  }
+
  const issues=()=>[...issueList.filter(x=>x.expires>Date.now()),...ISSUES];
  function paper(i=0,filter=''){
   const all=issues(),item=all[i]||all[0];issueIndex=all.indexOf(item);
@@ -131,6 +163,19 @@ const Bureau=(()=>{
   const b=e.target.closest('[data-op]');if(!b)return;
   const op=b.dataset.op,id=Number(b.dataset.id);
   if(op==='close')return close();
+  if(op==='tab7'){group=b.dataset.id;expanded=0;filter='';return friends()}
+  if(op==='add7')return search7();
+  if(op==='copy7')return Game7.copy(pad(id));
+  if(op==='more7'){expanded=expanded===id?0:id;if(active==='search')body.findResult(newPlayer);else $('#list7').innerHTML=listing();return}
+  if(op==='host7'){
+   if(!ready())return toast('Впишите имя в главном меню');
+   if(!confirm(Lang7.t('Создать комнату и пригласить друга?')))return;
+   close();netMode='online';await createOnline();const session=online;
+   let tries=0;const timer=setInterval(async()=>{
+    if(!session||online!==session||++tries>60)return clearInterval(timer);
+    if(session.ready&&V?.phase==='lobby'){clearInterval(timer);try{update(await api('invite',{id,code:V.code}));toast('Приглашение отправлено на 2 минуты')}catch(e){toast(e.message)}}
+   },300);return
+  }
   if(op==='login'){close();return Identity.open()}
   if(op==='archive')return show('archive','АРХИВ ГАЗЕТЫ','<h2>Все выпуски</h2>'+issues().map((item,i)=>act((readCase('read'+item.id,'')?'':'● ')+esc(item.number)+' · '+esc(item.title),'paper',i)).join(''));
   if(op==='paper')return paper(id);
@@ -141,21 +186,32 @@ const Bureau=(()=>{
   if(['remove','block'].includes(op)&&!confirm(op==='block'?'Заблокировать игрока и удалить связь?':'Удалить связь или заявку?'))return;
   b.disabled=true;
   try{
-   if(op==='prefs'){update(await api('list'));return prefs()}
-   if(op==='save'){
-    const on=k=>$('#s6'+k).checked;
-    await api('prefs',{requests:on('requests'),invites:on('invites'),stats:on('publicStats'),presence:on('presence'),title:$('#title6').value,medal:+$('#medal6').value,picture:photo});
-    update(await api('list'));friends();toast('Досье обновлено');return
+   if(op==='prefs')return prefs()
+   if(op==='style7'||op==='privacy7'){
+    const p=Identity.profile(),on=k=>!!$('#s6'+k)?.checked;
+    if(op==='style7'){
+     const showcase=p.achievements.filter(i=>on('m'+i));
+     if(showcase.length>3)throw Error('Не больше трёх наград');
+     const title=$('#title6').value;
+     await api(op,{showcase,title,manual:p.manual||title!==(p.title||''),picture:p.picture||'',share:p.share})
+    }else await api(op,{requests:on('requests'),invites:on('invites'),stats:on('publicStats'),presence:on('presence'),visible:on('visible')});
+    await Identity.refresh();close();Identity.open();toast('Досье обновлено');return
    }
-   if(op==='search'){const x=await api(op,{query:$('#find6').value});body.findResult(x);return}
+   if(op==='again7'){
+    if(!confirm(Lang7.t('Пригласить друзей из последней партии?')))return;
+    const a=await api('again7',{code:V?.code});return toast('Приглашений · '+a.count)
+   }
+   if(op==='knock'){await api(op,{id});return toast('Запрос отправлен')}
+   if(op==='search'){const x=await api(op,{query:$('#find6').value});if(active==='search')body.findResult(x);return}
    if(op==='card'){
     const x=await api(op,{id});
-    return show('card','ДЕЛО № '+id,`<div class="passport peekFile5">${picture(x.picture)||Identity.portrait(x)}<h2>${esc(x.name)}</h2>${x.handle?'@'+esc(x.handle):''}<p>Уровень ${x.level}</p>${extras(x)}<div class="emboss">${esc(({dev:'Разработчик',creator:'Создатель',founder:'Первый свидетель',beta:'Бета-тестер'})[x.badge]||'Игрок')}</div></div>${act('Назад','list')}`)
+    return show('card','ДЕЛО № '+id,`<div class="passport peekFile5">${Identity.portrait(x)}<h2>${esc(x.name)}</h2>${x.handle?'@'+esc(x.handle):''}<p>Уровень ${x.level}</p>${extras(x)}<div class="emboss">${esc(({dev:'Разработчик',creator:'Создатель',founder:'Первый свидетель',beta:'Бета-тестер'})[x.badge]||'Игрок')}</div></div>${act('Назад','list')}`)
    }
    if(op==='join'&&(V||online||!ready()))throw Error('Впишите имя в главном меню и выйдите из текущей комнаты.');
    const r=await api(op,{id,code:V?.code});
    if(op==='join'){close();netMode='online';connectOnline(r.code);return}
-   update(r);friends();if(op==='invite')toast('Приглашение отправлено на 2 минуты')
+   if(op==='invite')sent7.set(id,Date.now()+120000);
+   expanded=0;if(op==='request'){group='in';filter=''}update(r);friends();if(op==='invite')toast('Приглашение отправлено на 2 минуты')
   }catch(err){const out=$('#notice6');if(out){out.textContent=err instanceof TypeError?'Проверьте подключение':err.message;body.scrollTop=0}}
   finally{b.disabled=false}
  };
@@ -173,9 +229,9 @@ const Bureau=(()=>{
  }
  function scene(){
   $('#tools6').hidden=!!V;
-  if(V&&active&&!(active==='friends'&&V.phase==='lobby'))close();
+  if(V&&active&&!(['friends','card','search'].includes(active)&&V.phase==='lobby'))close();
   const id=Identity.profile()?.id;
-  if(owner!==id){owner=id;data=null;last='';pictures.clear();photo='';mark();if(id)pulse()}
+  if(owner!==id){filter='';group='friend';sent7.clear();owner=id;data=null;last='';pictures.clear();photo='';mark();if(id)pulse()}
   if(!V&&first)setTimeout(auto,1500)
  }
  function init(){
@@ -192,6 +248,8 @@ const Bureau=(()=>{
   setInterval(pulse,42000);setInterval(news,240000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)pulse()})
  }
- return {scene,init,lessons,close,extras,news:()=>paper(),friends:()=>{friends();pulse()},profile:()=>{if(Identity.profile()?.linked){friends();body.querySelector('[data-op=prefs]')?.click()}},who:()=>data?.prefs};
+ return {scene,init,lessons,close,extras,news:()=>paper(),friends:async()=>{group='friend';filter='';expanded=0;friends();if(!Identity.profile()?.linked)return;
+   try{update(await api('list'));if(active==='friends'&&document.activeElement!==$('#lookup7'))friends()}catch(e){if($('#notice6'))$('#notice6').textContent=e.message}
+  },profile:prefs,crop,picture,who:()=>data?.prefs};
 })();
 

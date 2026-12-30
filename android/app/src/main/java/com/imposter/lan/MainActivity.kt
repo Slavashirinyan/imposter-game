@@ -219,18 +219,23 @@ class MainActivity : Activity() {
             return "ok"
         }
         @JavascriptInterface fun readIdentity(): String = runCatching {
-            val data = java.io.File(noBackupFilesDir,"session5").readBytes()
+            val data = android.util.AtomicFile(java.io.File(noBackupFilesDir,"session5")).readFully()
             val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(javax.crypto.Cipher.DECRYPT_MODE, sessionKey(), javax.crypto.spec.GCMParameterSpec(128,data,0,12))
             String(cipher.doFinal(data,12,data.size-12), Charsets.UTF_8)
         }.getOrDefault("")
         @JavascriptInterface fun writeIdentity(value: String): Boolean = runCatching {
             val file = java.io.File(noBackupFilesDir,"session5")
-            if (value.isEmpty()) return !file.exists() || file.delete()
+            val store = android.util.AtomicFile(file)
+            if (value.isEmpty()) { store.delete(); return !file.exists() }
             require(value.matches(Regex("[a-f0-9]{64}")))
             val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(javax.crypto.Cipher.ENCRYPT_MODE,sessionKey())
-            file.writeBytes(cipher.iv + cipher.doFinal(value.toByteArray(Charsets.UTF_8)))
+            val bytes = cipher.iv + cipher.doFinal(value.toByteArray(Charsets.UTF_8))
+            val output = store.startWrite()
+            try { output.write(bytes); store.finishWrite(output) }
+            catch (error: Exception) { store.failWrite(output); throw error }
+            check(store.readFully().contentEquals(bytes))
             true
         }.getOrDefault(false)
 
@@ -249,8 +254,8 @@ class MainActivity : Activity() {
             }
         }
 
-        @JavascriptInterface fun downloadApk(version: String, digest: String, bytes: Int) {
-            runOnUiThread { if (active) updater.start(version, digest, bytes) }
+        @JavascriptInterface fun downloadApk(version: String, digest: String, bytes: Int, modern: Boolean) {
+            runOnUiThread { if (active) updater.start(version, digest, bytes, modern) }
         }
         @JavascriptInterface fun version(): String = packageManager.getPackageInfo(packageName, 0).versionName ?: "unknown"
         @JavascriptInterface fun round(raw: String): String = synchronized(this@MainActivity) {

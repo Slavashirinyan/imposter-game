@@ -59,7 +59,8 @@
     } finally { reader.releaseLock(); }
   }
 
-  async function refresh(previous, fetcher = fetch, onDownload = () => {}) {
+  async function refresh(previous, fetcher = fetch, onDownload = () => {}, lang="ru") {
+    const path=["uz","en"].includes(lang)?"backend/dictionary."+lang+".json":"backend/dictionary.json";
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 5000);
     try {

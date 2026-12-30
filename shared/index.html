@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="case/dossier.css">
 <link rel="icon" href="case/mark.png">
 <link rel="stylesheet" href="case/profile.css">
-<link rel="stylesheet" href="case/social.css"><link rel="stylesheet" href="case/bunkro.css"></head>
+<link rel="stylesheet" href="case/social.css"><link rel="stylesheet" href="case/bunkro.css"><link rel="stylesheet" href="case/seven.css"></head>
 <body>
 <div id="buildVersion"><span id="versionLabel" aria-label="Версия приложения"></span> <span id="dictionaryStatus" role="status"></span></div>
 <div id="topEdge" aria-hidden="true"></div><div id="bottomEdge" aria-hidden="true"></div><button id="caseButton" onclick="Identity.open()" aria-label="Личное дело">Досье</button>
@@ -19,11 +19,12 @@
 <div id="bureau" class="sheet" hidden role="dialog" aria-modal="true" aria-label="Отдел расследований"><section></section></div>
 <button id="settingsBtn"  onclick="openSettings()" aria-label="Настройки"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10 1h4l.7 2.7 1.9.8L19 3.1l2.8 2.8-1.4 2.4.8 2 2.3.5v3.5l-2.7.7-.7 1.7 1.2 2.3-2.8 2.8-2.2-1.3-1.8.7-.6 2.3H10l-.6-2.6-1.9-.8-2.3 1.3-2.8-2.8 1.3-2.3-.7-1.8-2.5-.6V10l2.7-.6.8-1.9-1.3-2.2 2.8-2.7L8 4l1.5-.6Z M16.4 12a4.4 4.4 0 1 0-8.8 0 4.4 4.4 0 1 0 8.8 0"/></svg></button>
 <div id="settingsSheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><section><div class="ch"><h2 id="settingsTitle">Настройки</h2><button class="alt" id="closePrefs" aria-label="Закрыть" onclick="closeSettings()">×</button></div>
+<label>Язык интерфейса<select id="lang7" onchange="Lang7.set(this.value)"><option value="auto">Автоматически</option><option value="ru">Русский</option><option value="en">English</option><option value="uz">O‘zbekcha</option></select></label>
 <button class="alt" onclick="Bunkro.about()">О Bunkro и канале</button>
 <button class="alt" onclick="Bunkro.open()">Архив · Telegram, коды и поддержка</button>
 <label class="settingRow">Заставка Bunkro<input type="checkbox" id="intro65Setting"></label>
 <label class="settingRow">Особые появления<input type="checkbox" id="motion65Setting"></label>
-<button onclick="Bureau.lessons()">Пройти обучение</button>
+<button class="alt" onclick="closeSettings();Game7.guide()">Как играть с новыми ролями</button><button onclick="Bureau.lessons()">Пройти обучение</button>
 <label>Газета при обновлении<select id="autoPaper"><option value="1">Открывать</option><option value="0">Только вручную</option></select></label>
 <label>Подсказки в партии<select id="tips6"><option value="auto">Первые три партии</option><option value="1">Всегда</option><option value="0">Никогда</option></select></label>
 <label>Эффекты лобби<select id="glow6"><option value="full">Максимум</option><option value="dim">Стандарт</option><option value="eco">Экономный</option><option value="off">Выключено</option></select></label><h3>Оформление</h3><div id="settingsTheme"></div>
@@ -135,6 +136,7 @@ try {
 const currentHistory = () => dictionaryCache[0]?.history || [];
 const shortRevision = rev => rev === 'base' ? 'базовый' : String(rev).slice(0,7);
 function roomDictionary() {
+  const translated=Game7.dictionary();if(translated)return translated;
   return dictionaries.choose(dictionaryCache, [...G.links.values()].map(link => link.history || []));
 }
 async function syncDictionary() {
@@ -148,7 +150,7 @@ async function syncDictionary() {
       localStorage.setItem(cacheKey, JSON.stringify(cache));
       dictionaryCache = cache;
       if (!online && isHost && G?.phase === 'lobby') sync();
-      if (!online && host) host.send({t:'dictionary',history:currentHistory()});
+      if (!online && host) host.send({t:'dictionary',history:currentHistory(),langs:Game7.histories()});
     }
     badge.textContent = pack === previous ? '✓ Слова синхронизированы' : '✓ Словарь обновлён';
   } catch { badge.textContent = 'Локальный словарь'; }
@@ -174,12 +176,12 @@ function sync(){
 function hostLink(L){
   let id=null;
   L.onmsg=m=>{if(!G||!m||typeof m!=='object')return;
-    if(m.t==='join'&&id===null){try{const name=String(m.name||'').trim().slice(0,16);id=engine({op:'room_join',name}).id;L.delta=m.delta===1;L.history=dictionaries.history(m.history);G.links.set(id,L);sync()}catch(e){dlog('warn','join rejected')}}
-    else if(id!==null&&G.links.get(id)===L){if(m.t==='dictionary'){L.history=dictionaries.history(m.history);if(G.phase==='lobby')sync()}else if(m.t==='resync'){delete L.lastState;delete L.lastView;sync()}else if(m.t==='logs')devGot(id,m.e);else act(id,m)}
+    if(m.t==='join'&&id===null){try{const name=String(m.name||'').trim().slice(0,16);id=engine({op:'room_join',name}).id;L.delta=m.delta===1;L.history=dictionaries.history(m.history);L.langs=m.langs;G.links.set(id,L);sync()}catch(e){dlog('warn','join rejected')}}
+    else if(id!==null&&G.links.get(id)===L){if(m.t==='dictionary'){L.history=dictionaries.history(m.history);L.langs=m.langs;if(G.phase==='lobby')sync()}else if(m.t==='resync'){delete L.lastState;delete L.lastView;sync()}else if(m.t==='logs')devGot(id,m.e);else act(id,m)}
   };
   L.onclose=()=>{if(!G||id===null||G.links.get(id)!==L)return;G.links.delete(id);engine({op:'room_presence',id,on:false});sync()};
 }
-function start(){if(Lesson.active)return Lesson.action({t:'start'});if(online)return onlineAction({t:'start',cat:G.sel,n:G.n,hint:G.hint});if(G.players.filter(p=>p.on).length<3)return showError('Нужно минимум 3 игрока');act(0,{t:'start',cat:G.sel,n:G.n,hint:G.hint,mode:testRoom&&devOn?G.testRound:'random',fixed:testRoom&&devOn?testWord:''})}
+function start(){return Game7.start()}
 function lobby(){shown=false;send({t:'lobby'})}
 function act(id,m){try{engine({op:'room_action',id,message:m,dictionary:id===0&&m.t==='start'?roomDictionary():undefined})}catch(e){if(id===0)showError('Действие отклонено игровым ядром');return}sync()}
 
@@ -189,7 +191,7 @@ function client(L){
   host=L;
   L.onmsg=m=>{if(m.t==='s'||m.t==='d'){if(m.t==='d'){if(!V||L.recvRev!==m.base){L.send({t:'resync'});return}V={...V,...m.d}}else V=m.v;L.recvRev=m.rev;if(V.phase==='lobby')shown=false;closeNetworkPrompt();render()}else if(m.t==='logreq')offerLocalLogs(L)};
   L.onclose=()=>{dlog('warn','связь с хостом потеряна');showError('Связь с хостом потеряна');V=host=null;closeOv();render()};
-  dlog('info','клиент: подключён к хосту');keepAwake();L.send({t:'join',name:myName,delta:1,history:currentHistory()});
+  dlog('info','клиент: подключён к хосту');keepAwake();L.send({t:'join',name:myName,delta:1,history:currentHistory(),langs:Game7.histories()});
 }
 function ready(){
   myName=$('#name').value.trim().slice(0,16);
@@ -332,11 +334,16 @@ function openOnline(o) {
   clearTimeout(o.retry);
   o.ready = false;
   o.timeout = setTimeout(() => ws.close(), 15000);
-  ws.onopen = () => ws.send(JSON.stringify({type:'auth', profile:Identity.token(), name:o.name, token:o.token, hostKey:o.hostKey, joinKey:o.joinKey}));
+  ws.onopen = () => ws.send(JSON.stringify({type:'auth', client7:true,profile:Identity.token(), name:o.name, token:o.token, hostKey:o.hostKey, joinKey:o.joinKey}));
   ws.onmessage = e => {
     if (online !== o || ws !== o.ws) return;
     o.heard = Date.now();
-    if (e.data === 'pong') return;
+    if(e.data==='pong'){
+    const delay=Date.now()-o.pingAt;o.delay=delay;
+    const el=$('#latency7');if(el){el.textContent=delay+' ms';el.classList.toggle('lag7',delay>350)}
+    if(delay>850 && (!o.warnAt||Date.now()-o.warnAt>90000)){toast('Нестабильное соединение');o.warnAt=Date.now()}
+    return;
+  }
     let m;
     try { m = JSON.parse(e.data); } catch { return ws.close(); }
     if (m.type === 'welcome') {
@@ -352,6 +359,7 @@ function openOnline(o) {
     }
     if (m.type === 'error') {
       if (!o.connected) return onlineFail(o, 'Сервер отклонил вход: ' + m.code);
+      if(m.code==='update7')return toast('Особые роли требуют Beta 7 у всех игроков');
       return showError(m.code==='muted'?'Чат для этого профиля ограничен.':'Сервер отклонил действие: ' + m.code);
     }
     if (!o.connected) return;
@@ -410,8 +418,8 @@ function onlineSession(boss) {
   return online;
 }
 async function createOnline(){if(!ready())return;const o=onlineSession(true);modal('<h2>Создание онлайн-комнаты…</h2><button class="alt" onclick="leaveRoom()">Назад</button>');o.abort=new AbortController();const timer=setTimeout(()=>o.abort.abort(),15000);try{const r=await fetch(ONLINE_BASE+'/api/rooms',{method:'POST',signal:o.abort.signal});const b=await r.json();if(online!==o)return;if(b.error==='maintenance')return onlineFail(o,'Технические работы. Создание комнат временно приостановлено.');if(!r.ok||!b.hostToken||!/^\d{4}$/.test(b.code))throw Error();o.code=b.code;o.hostKey=b.hostToken;remember(o);openOnline(o)}catch{onlineFail(o,'Не удалось создать онлайн-комнату')}finally{clearTimeout(timer)}}
-function joinOnline(){if(!ready())return;modal('<h2>Онлайн-комната</h2><input id="onlineCode" inputmode="numeric" maxlength="4" placeholder="Код комнаты"><button onclick="connectOnline()">Подключиться</button><button class="alt" onclick="leaveRoom()">Назад</button>')}
-function connectOnline(input){const code=input||$('#onlineCode').value.trim();if(!/^[1-9]\d{3}$/.test(code))return showError('Введите четырёхзначный код');const o=onlineSession(false);o.code=code;remember(o);modal('<h2>Подключение к онлайн-комнате…</h2><button class="alt" onclick="leaveRoom()">Назад</button>');openOnline(o)}
+function joinOnline(){if(!ready())return;modal('<h2>Онлайн-комната</h2><input id="onlineCode" maxlength="160" placeholder="Код или ссылка"><button onclick="connectOnline()">Подключиться</button><button class="alt" onclick="leaveRoom()">Назад</button>')}
+function connectOnline(input){const raw=String(input||$('#onlineCode').value.trim()),code=raw.startsWith(ONLINE_BASE+'/join/')?raw.slice((ONLINE_BASE+'/join/').length):raw;if(!/^[1-9]\d{3}$/.test(code))return showError('Введите четырёхзначный код');const o=onlineSession(false);o.code=code;remember(o);modal('<h2>Подключение к онлайн-комнате…</h2><button class="alt" onclick="leaveRoom()">Назад</button>');openOnline(o)}
 
 /* ---------- экраны ---------- */
 const btn=(t,js,cls='')=>`<button class="${cls}" onclick="${js}">${t}</button>`;
@@ -438,6 +446,9 @@ function inspectDetective(icon) {
 <script src="case/lesson.js"></script>
 <script src="case/social.js"></script>
 <script src="case/bunkro.js"></script>
+<script src="case/qr.js"></script>
+<script src="case/languages.js"></script>
+<script src="case/seven.js"></script>
 <script>
 let lastHtml='',lastSecure=null;
 function render(){
@@ -605,8 +616,8 @@ render();
 
 syncDictionary();
 restoreSession();
-Identity.boot();Bureau.init();
-try{document.getElementById("versionLabel").textContent="v"+NativeLAN.version()}catch(e){document.getElementById("versionLabel").textContent="Bunkro · Beta v6.5"}
+Lang7.init();Identity.boot();Bureau.init();
+try{document.getElementById("versionLabel").textContent="v"+NativeLAN.version()}catch(e){document.getElementById("versionLabel").textContent="Bunkro · Beta v7"}
 </script>
 <script src="releases.js"></script>
 <script src="beta3.js"></script>

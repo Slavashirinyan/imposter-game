@@ -21,7 +21,7 @@ class AppUpdater(
     private var busy = false
     private var pending: File? = null
 
-    fun start(version: String, digest: String, bytes: Int) {
+    fun start(version: String, digest: String, bytes: Int, modern: Boolean) {
         if (busy) return
         if (!Regex("""\d{1,9}\.\d{1,9}\.\d{1,9}(-(alpha|beta|rc)\.\d{1,9})?""").matches(version)
             || !Regex("[a-f0-9]{64}").matches(digest) || bytes !in 1..536870912) {
@@ -36,7 +36,8 @@ class AppUpdater(
             try {
                 dir.mkdirs()
                 dir.listFiles()?.filter { it.isFile && it != apk }?.forEach { it.delete() }
-                val origin = URL("https://github.com/Slavashirinyan/imposter-game/releases/download/v$version/Imposter-Android.apk")
+                val filename = if (modern) "Bunkro-Android.apk" else "Imposter-Android.apk"
+                val origin = URL("https://github.com/Slavashirinyan/imposter-game/releases/download/v$version/$filename")
                 val hash = MessageDigest.getInstance("SHA-256")
                 val connection = open(origin, 0)
                 try {

@@ -32,6 +32,10 @@
     link.textContent='Открыть релизы';
     note.textContent=label+' ';
     note.appendChild(link);
+    if(native?.downloadApk)fetch(ONLINE_BASE+'/api/dev/config',{signal:AbortSignal.timeout(4500)}).then(r=>r.json()).then(b=>{
+      if(!/^[a-z0-9_]{5,32}$/i.test(b.username)||!link.isConnected)return;
+      let tg=document.createElement('a');tg.href='https://t.me/'+b.username+'?start=download';tg.textContent='Скачать через Telegram';note.append(' · ',tg)
+    }).catch(()=>{})
   }
   async function check(manual) {
     if(checking || installing) return;
@@ -46,10 +50,10 @@
       const current=native.version();
       if(native.downloadApk && current.endsWith('-debug')) {
         offer=null;
-        note.textContent='Тестовая сборка. Установите Imposter-Android.apk из GitHub Releases отдельно для автообновлений.';
+        note.textContent='Тестовая сборка. Установите Bunkro-Android.apk из GitHub Releases отдельно для автообновлений.';
         return;
       }
-      offer=native.checkUpdates ? await native.checkUpdates() : await ImposterReleases.check(current,'android');
+      offer=native.checkUpdates ? await native.checkUpdates() : await ImposterReleases.check(current,'android',undefined,undefined,fetch);
       if(!offer) {note.textContent='Установлена актуальная версия v'+current;return}
       note.textContent='Доступна версия v'+offer.version;
       if(inRoom() || !login.hidden || !$('#dev').hidden || !$('#errorSheet').hidden ||
@@ -98,7 +102,7 @@
     meter.hidden=false;
     event('progress',0);
     try {
-      if(offer.platform==='android') native.downloadApk(offer.version,offer.hash,offer.size);
+      if(offer.platform==='android') native.downloadApk(offer.version,offer.hash,offer.size,offer.url.endsWith('/Bunkro-Android.apk'));
       else event(await native.installUpdate(offer.version));
     } catch {event('error')}
   };

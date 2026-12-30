@@ -1,6 +1,11 @@
 name: Beta release
 on:
   workflow_dispatch:
+    inputs:
+      retry_beta7:
+        description: 'Retry Beta 7 draft for existing tag v0.6.0-beta.7'
+        type: boolean
+        default: false
   push:
     tags: ['v*']
 permissions:
@@ -10,6 +15,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check existing Beta 7 tag before retry
+        if: github.event_name == 'workflow_dispatch' && inputs.retry_beta7
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(python3 -c 'import json; print(json.load(open("version.json"))["version"])')" = 0.6.0-beta.7
+          tag=v0.6.0-beta.7
+          git fetch --no-tags origin "refs/tags/$tag"
+          git diff --exit-code --name-only 'FETCH_HEAD^{commit}' HEAD -- . \
+            ':(exclude).github/workflows/release.yml' ':(exclude)tools/check_apk_compat.py' ':(exclude)tests/test_apk_compat7.py'
+          existing=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
+          if grep -Fxq "$tag" <<< "$existing"; then
+            echo "::error::Beta 7 already has a draft or release. No files were changed."
+            exit 1
+          fi
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
       - name: Check updates and release version
@@ -79,7 +101,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: {name: windows-release, path: 'windows/dist/*.exe'}
   publish:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.retry_beta7 && github.ref == 'refs/heads/main')
     needs: [android, windows]
     runs-on: ubuntu-latest
     steps:
@@ -94,7 +116,17 @@ jobs:
             cp "$file" "release/Bunkro-${file#release/Imposter-}"
             cmp "$file" "release/Bunkro-$part"
           done
+      - name: Create draft for existing Beta 7 tag
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(find release -maxdepth 1 -type f | wc -l)" -eq 6
+          gh release create v0.6.0-beta.7 release/* --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --draft --prerelease --title 'v0.6.0-beta.7 | Bunkro · Beta 7' --notes-file docs/RELEASE.md
       - uses: softprops/action-gh-release@v2
+        if: github.event_name == 'push'
         with:
           prerelease: true
           draft: true
